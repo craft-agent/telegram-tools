@@ -243,6 +243,7 @@ Hermes.
 | Tool                    | What it does                                                              | Class |
 | ----------------------- | ------------------------------------------------------------------------- | ----- |
 | `telegram_message_send` | sends one text to a chat by id, optionally to a forum topic or as a reply | add   |
+| `telegram_topic_create` | creates a topic in a chat with topics and returns its id                  | add   |
 
 The `sends` toolset is on by default. The text goes out as written (never read
 as Markdown or HTML), trimmed, at most 4096 characters. One call sends once,

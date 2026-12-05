@@ -26,6 +26,7 @@ const ARGUMENTS: Record<string, Record<string, unknown>> = {
   telegram_file_save: { id: 1 },
   telegram_file_send: { files: [{ path: "note.txt" }] },
   telegram_message_send: { text: "hello" },
+  telegram_topic_create: { title: "Plans" },
   telegram_message_edit: { id: 1, text: "changed" },
   telegram_message_delete: { id: 1 },
   telegram_message_react: { id: 1, emoji: "👍" },
@@ -68,7 +69,7 @@ describe("chat exclusion gates", () => {
     const args = { ...ARGUMENTS[spec.id], ...(multiple ? { chats: [OTHER, EXCLUDED] } : { chat: EXCLUDED }) }
     const message = multiple
       ? UNKNOWN_SYNC_CHAT_MESSAGE(EXCLUDED)
-      : ["telegram_message_send", "telegram_file_send"].includes(spec.id)
+      : ["telegram_message_send", "telegram_topic_create", "telegram_file_send"].includes(spec.id)
         ? UNKNOWN_LISTED_CHAT_MESSAGE
         : UNKNOWN_CHAT_MESSAGE
 

@@ -1,6 +1,6 @@
 ---
 name: telegram-sends
-description: 'Use when sending, replying to or posting a message in Telegram, writing to a person, a group, a forum topic or Saved Messages, or when the user says "send this to …".'
+description: 'Use when sending, replying to or posting a message in Telegram, writing to a person, a group, a forum topic or Saved Messages, starting a new topic or a new thread with a bot, or when the user says "send this to …".'
 metadata:
   toolset: sends
 ---
@@ -10,6 +10,7 @@ metadata:
 | Tool                    | Does                                         | Writes |
 | ----------------------- | -------------------------------------------- | ------ |
 | `telegram_message_send` | sends one text to a chat, optionally a reply | yes    |
+| `telegram_topic_create` | creates a topic in a chat with topics        | yes    |
 
 ## Finding the chat
 
@@ -25,6 +26,17 @@ metadata:
   threads, list its `topics` and pass the thread's id.
 - `reply_to` is the id of a message in that same chat. In a chat with topics,
   the reply stays in the topic of the message it answers.
+
+## A new topic
+
+- List `telegram_chat_read` `topics` first and reuse an existing topic.
+- Create one only when the user asks for a new topic or thread (for a bot, the
+  apps' "New Chat"), with `telegram_topic_create`.
+- Leave `title` out in a bot's chat unless the user gave one; a supergroup's
+  topic needs a title.
+- Then send with the returned `topic`.
+- `uncertain` means the topic may exist: check `topics` before creating it
+  again. `duplicate: true` means it was created once: do not create it again.
 
 ## The text
 
