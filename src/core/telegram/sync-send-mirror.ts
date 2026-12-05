@@ -36,6 +36,23 @@ export function checkSendable(
 }
 
 /**
+ * The send with the topic of the message it replies to, when it names a reply
+ * and no topic: the topic header then keeps the reply in its topic, as the
+ * apps send it. Only a message the mirror holds names its topic; one of the
+ * General topic, or one the mirror lacks, leaves the send as it is.
+ */
+export function withReplyTopic<Params extends Pick<SendParams, "chat" | "topic" | "reply_to">>(
+  mirror: Mirror,
+  params: Params,
+): Params {
+  if (params.topic !== undefined || params.reply_to === undefined) return params
+  const row = mirror
+    .prepare("SELECT topic FROM messages WHERE chat = ? AND id = ?")
+    .get(params.chat, params.reply_to) as { topic: number | null } | undefined
+  return row?.topic == null ? params : { ...params, topic: row.topic }
+}
+
+/**
  * The id of the message an earlier delivery of a send left in the mirror: the
  * only message the user sent in `chat` with exactly this `text` since a minute
  * before the call began (`startedAt`, in milliseconds). Undefined when the

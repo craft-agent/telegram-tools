@@ -23,7 +23,9 @@ beforeEach(async () => {
   fixture = syncFixture()
   seedSendChats(fixture, { mirrorForum: true })
   fixture.seed((mirror) => {
-    storeMessage(mirror, { now: START_MS, keepDisappearing: false }, messageInput({ chat: FORUM, id: 10 }))
+    const ingest = { now: START_MS, keepDisappearing: false }
+    storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 10 }))
+    storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 11, topic: OPEN_TOPIC }))
   })
   outcome = (await fixture.running()).outcome
   fixture.client.setUploadAnswer({ mime: "text/plain" })
@@ -105,6 +107,18 @@ describe("one file sent", () => {
       topMsgId: OPEN_TOPIC,
     })
     expect(row(FORUM, 60)).toMatchObject({ from_me: 1, topic: OPEN_TOPIC })
+  })
+
+  test("as a reply that names no topic goes to the topic of the message it replies to", async () => {
+    answerFiles(fixture, { firstId: 60, forum: true, topic: OPEN_TOPIC })
+
+    await sendFiles(fixture, { chat: FORUM, files: files(FILE_A), reply_to: 11 })
+
+    expect(requestsOf(fixture, "messages.sendMedia")[0]?.request.replyTo).toEqual({
+      _: "inputReplyToMessage",
+      replyToMsgId: 11,
+      topMsgId: OPEN_TOPIC,
+    })
   })
 
   test("in a topic without a reply is a post to the topic", async () => {

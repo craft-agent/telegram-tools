@@ -118,7 +118,9 @@ describe("a text sent in an updates group", () => {
   beforeEach(async () => {
     seedSendChats(fixture, { mirrorForum: true })
     fixture.seed((mirror) => {
-      storeMessage(mirror, { now: START_MS, keepDisappearing: false }, messageInput({ chat: FORUM, id: 10 }))
+      const ingest = { now: START_MS, keepDisappearing: false }
+      storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 10 }))
+      storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 11, topic: OPEN_TOPIC }))
     })
     await fixture.running()
   })
@@ -149,6 +151,27 @@ describe("a text sent in an updates group", () => {
     })
     expect(row(FORUM, 60)).toMatchObject({ from_me: 1, body: TEXT, topic: OPEN_TOPIC })
     expect(JSON.parse(String(row(FORUM, 60)?.reply))).toEqual({ id: 10, topic: OPEN_TOPIC })
+  })
+
+  test("as a reply that names no topic goes to the topic of the message it replies to", async () => {
+    fixture.client.setCallAnswer((call) => forumUpdates(call, 63, OPEN_TOPIC, 11))
+
+    await send(fixture, { chat: FORUM, text: TEXT, reply_to: 11 })
+
+    expect(sendsOf(fixture)[0]?.request.replyTo).toEqual({
+      _: "inputReplyToMessage",
+      replyToMsgId: 11,
+      topMsgId: OPEN_TOPIC,
+    })
+    expect(row(FORUM, 63)).toMatchObject({ topic: OPEN_TOPIC })
+  })
+
+  test("as a reply to a message of the General topic carries no topic", async () => {
+    fixture.client.setCallAnswer((call) => forumUpdates(call, 64, undefined, 10))
+
+    await send(fixture, { chat: FORUM, text: TEXT, reply_to: 10 })
+
+    expect(sendsOf(fixture)[0]?.request.replyTo).toEqual({ _: "inputReplyToMessage", replyToMsgId: 10 })
   })
 
   test("in a topic without a reply is a post to the topic, not a reply", async () => {

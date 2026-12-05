@@ -12,7 +12,7 @@ import { cancelled } from "./sync-request-errors"
 import { parseSendParams } from "./sync-request-params"
 import { StorageFailure } from "./sync-ending"
 import type { RequestQueue } from "./sync-request-queue"
-import { checkSendable, deliveredId } from "./sync-send-mirror"
+import { checkSendable, deliveredId, withReplyTopic } from "./sync-send-mirror"
 import { isRandomIdDuplicate, sendFailureOf, sentMessageOf, uncertainSend, type SendTrouble } from "./sync-send-outcome"
 import { readSent, recordSent } from "./sync-send-record"
 import type { ReadMessage } from "./sync-message"
@@ -192,9 +192,10 @@ async function sendText(
   ctx: SendContext,
   call: ServiceCall,
   signal: AbortSignal,
-  params: SendParams,
+  asked: SendParams,
 ): Promise<SendResult> {
-  checkSendable(ctx.mirror, params)
+  checkSendable(ctx.mirror, asked)
+  const params = withReplyTopic(ctx.mirror, asked)
   const peer = await viaTelegram(ctx, call, "send", () => ctx.client.resolvePeer(Number(params.chat)))
   if (signal.aborted) throw cancelled()
 
