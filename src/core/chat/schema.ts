@@ -135,7 +135,7 @@ const chatEntry = z.object({
   last_activity_at: localTimeSchema
     .nullable()
     .describe("The latest message's time, in local time with offset; null when none is known."),
-  forum: z.literal(true).optional().describe("Set for a supergroup with topics."),
+  forum: z.literal(true).optional().describe("Set for a chat with topics: a supergroup, or a bot with threads."),
   archived: z.literal(true).optional(),
   left: z.literal(true).optional().describe("Set for a group or channel the user has left or been removed from."),
   can_send: z.literal(false).optional().describe("Set when the user is known not to be able to write here."),

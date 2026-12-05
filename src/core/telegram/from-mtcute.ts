@@ -50,12 +50,15 @@ function isSelfChat(peer: Peer): boolean {
  * The chat a peer is: a person, a bot, Saved Messages (`self`), or a group.
  * Null for what the mirror does not keep (monoforums and communities). The
  * name is the display name or title; a peer that is only a stub (`isMin`)
- * says nothing about whether the account left, so `left` stays out.
+ * says nothing about whether the account left, or whether a bot has topics,
+ * so `left` and a bot's `forum` stay out.
  */
 export function chatInputOf(peer: Peer): ChatInput | null {
   if (peer.type === "user") {
     const kind = isSelfChat(peer) ? "self" : peer.isBot ? "bot" : "user"
-    return { id: String(peer.id), kind, name: peer.displayName, username: peer.username }
+    const input: ChatInput = { id: String(peer.id), kind, name: peer.displayName, username: peer.username }
+    if (kind === "bot" && !peer.isMin) input.forum = Boolean(peer.isBotWithForumView)
+    return input
   }
   const kind = chatKindOf(peer)
   if (!kind) return null

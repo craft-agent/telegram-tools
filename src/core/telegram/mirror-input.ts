@@ -36,7 +36,7 @@ export type ChatInput = {
   kind: ChatKind
   name: string | null
   username: string | null
-  /** A supergroup with topics. */
+  /** A supergroup with topics, or a bot whose chat has topics. */
   forum?: boolean
   /** Left, removed, banned, deactivated, or private now. */
   left?: boolean
