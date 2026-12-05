@@ -956,6 +956,14 @@ that shares the account.
   send that follows is one `messages.sendMedia` (one file) or
   `messages.sendMultiMedia` (several, a `random_id` each) under the rules
   above; a group is accepted only when Telegram names every file's message.
+- **A topic is created the way a text is sent**: one
+  `messages.createForumTopic` with one `random_id`, in the same queue, under
+  the rules above, since it posts a message that opens the topic. Its id is
+  that message's, which a send then names as `topic`. Creating and sending are
+  two calls, so each outcome stays one thing to check: a topic that may exist
+  is never mistaken for a message that may have gone out. A bot's chat takes
+  a topic without a title, which the apps create when the user starts a new
+  chat with a bot, and the bot names; a supergroup's topic needs one.
 - **An `uncertain` send carries a hint**: the messages the user sent in that
   chat since the call began whose text is the same, or, for a file send, that
   carry a file of the same name and size, by id and time, as the mirror has
@@ -1053,8 +1061,8 @@ mirror and their id.
 ## Toolsets
 
 - **One per domain**: `account`, `chats`, `sync` (which supergroups and
-  channels the mirror keeps), `files`, `sends`, and `actions` for what the
-  user does to messages beyond sending them.
+  channels the mirror keeps), `files`, `sends` (texts and the topics they
+  open), and `actions` for what the user does to messages beyond sending them.
 - **`account`, `chats`, `sync` and `sends` are on by default.** They cover
   reading a chat, choosing what the mirror keeps, and answering it without
   needing anything turned on. `files` saves received files, which writes to
