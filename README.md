@@ -50,16 +50,9 @@ after installing.
 
 ## Tools and skills
 
-Each toolset comes with a skill that tells an agent how to use its tools. A
-skill names its toolset under `metadata` in its frontmatter
-(`metadata: { toolset: sends }`, written as a block). OpenCode V2 and Hermes
-register it only when the settings register at least one of that toolset's
-tools, so a profile with the toolset off, or with all its tools removed, does
-not see it; a skill without a toolset is always registered. Claude Code,
-Codex, Grok Build and Antigravity install the skill folder whole and pass the
-settings only to the MCP server, so they list every skill whatever the
-settings select. OpenCode V1 registers no skills, and its copied skills are
-all listed too.
+Each toolset comes with a skill that tells an agent how to use its tools;
+[`docs/settings.md`](docs/settings.md#skills-and-toolsets) says which skills
+each harness registers.
 
 ### Account (`account`)
 
@@ -348,131 +341,6 @@ What lets a write reach the package when no one can answer, for example
 
 The OpenCode V2 service and Hermes gateway keep the environment they started
 with; see [Settings](docs/settings.md) before changing the job's variables.
-
-## Settings
-
-### Accounts and the sync service
-
-The tools log in as a device of the user's own account through
-[mtcute](https://mtcute.dev), with an `api_id` and `api_hash` you register at
-[my.telegram.org](https://my.telegram.org). They never read another client's
-data.
-
-- **Each logged-in session has a label**, 1 to 24 lowercase letters, digits and
-  `_` (`default` when logging in names none); `grants` is reserved for the
-  grants directory. A tool's `account` argument picks the label; leave it out
-  when only one session is logged in.
-- **Each label keeps its state in one directory**, `<state_dir>/<label>/` (mode
-  700): the session and the app credentials, mtcute's storage, the mirror, the
-  service's socket, and `incoming/`, the short-lived copies of files in
-  transit. `state_dir` defaults to `$XDG_STATE_HOME/telegram-tools`, or
-  `~/.local/state/telegram-tools`. Keep it out of shared backups: the session
-  reads and sends as you.
-- **A sync service holds each label's only connection** and keeps the mirror.
-  Chats the mirror keeps are read from the mirror; chats only listed are read
-  live via the service. History starts when the service starts following a
-  chat; `fetch` adds older history.
-- **A new login is shown to your other devices**, and Telegram ends sessions
-  unused for the period set under the account's settings.
-
-### Logging in and running the sync service
-
-Before you start, register an app at [my.telegram.org](https://my.telegram.org)
-(API development tools) to get an `api_id` and `api_hash`. The tools need
-[Node.js](https://nodejs.org/) 24 or later. macOS and Linux are supported.
-
-```sh
-# Log in: on your phone, open Telegram > Settings > Devices > Link Desktop Device,
-# and scan the QR code this prints.
-telegram-tools-cli login --account work
-
-# Start receiving at logon, and restart after a failure.
-telegram-tools-cli service install --account work
-telegram-tools-cli service status --account work
-```
-
-`--account` may be left out when only one label exists (`login` names a new
-one `default`), and every command takes `--state-dir` like the tools.
-
-| Command                                                       | What it does                                                                                                    |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `login [--account <label>] [--phone \| --telethon]`           | logs in by QR code (default), phone and code (`--phone`), or Telethon v1 string session (`--telethon`)          |
-| `sync [--account <label>] [--keep-disappearing] [--channels]` | runs the sync service in the foreground, logging to standard error, until it is stopped                         |
-| `service install \| uninstall \| status [--account <label>]`  | registers the sync service as a launchd agent (macOS) or a systemd user unit (Linux), removes it, or reports it |
-| `logout [--account <label>]`                                  | ends the session at Telegram and keeps the mirror, while removing local session storage                         |
-| `remove --account <label> [--yes]`                            | uninstalls the service and permanently deletes the label's directory, after `--yes` or typing the label back    |
-
-- **Logging in**: `login` shows a QR code by default. Scan it in Telegram on
-  your phone under Settings → Devices → Link Desktop Device. `--phone` logs in
-  with your phone number and login code; `--telethon` imports a Telethon v1
-  string session, read without echo on a terminal or from standard input. If
-  your account uses a two-step verification password, `login` asks for it
-  without echo. `TELEGRAM_TOOLS_API_ID` and `TELEGRAM_TOOLS_API_HASH` are used
-  when set in the environment; otherwise `login` asks for them (the hash
-  without echo) and saves them in `<state_dir>/<label>/app.json` (mode 0600).
-- **What the service does**: at first start, the service fetches the chat list
-  and seeds the newest 50 messages of chats active in the last 30 days, a few
-  at a time and paced to avoid flood limits. After that, every update is stored
-  in the mirror as it arrives, the chat list is refreshed every 30 minutes, and
-  gaps in message history are filled. Supergroups and channels are mirrored only
-  while on the sync list (at most 30); channels also require the `channels`
-  setting to be turned on.
-- **Where it logs**: on macOS, the service writes its log to the file under
-  `~/Library/Logs/io.github.craft-agent.telegram-tools/<label>.log` that
-  `service install` prints. On Linux, it logs to the systemd user journal
-  (`journalctl --user -u <unit>` as `service status` shows); run
-  `loginctl enable-linger` to keep the service running after you log out.
-- **On macOS, Login Items lists the service as `telegram-tools-sync-<label>`**:
-  the agent starts through that launcher script, which `service install` writes
-  to `~/Library/Application Support/io.github.craft-agent.telegram-tools/` and
-  `service uninstall` deletes. Switching the item off there stops syncing.
-- **Service updates and restarts**: `service install` records this package's
-  executable path and Node's, so run `service install` again after updating
-  either, or changing `keep_disappearing` or `channels`. Where Node's path
-  holds its version, as under a version manager, `service install` records a
-  `node` on `PATH` at a path without it that starts the same Node, and warns
-  when there is none. That `node` then runs whichever Node the manager makes
-  current. `service status` and `telegram_account_read` say when the recorded
-  program is gone, once the service has been installed with this version. The
-  service restarts after a failure a minute later, but stays down after
-  Telegram ends the session.
-- **One connection per label**: Telegram can revoke an auth key that connects
-  from two places at once. `login`, `logout` and `remove` refuse while the
-  service runs; stop it first (`service uninstall`, or stop foreground `sync`).
-- **Logging out and removing**: `logout` ends the session at Telegram and keeps
-  the mirror, removing only the session storage. `remove` uninstalls the
-  service and permanently deletes the label's directory, and on macOS the
-  service's log too (`service uninstall` keeps it); on Linux the journal keeps
-  the service's entries. If Telegram cannot be reached, the session is removed
-  locally; end the session in Telegram under Settings → Devices.
-- **Device sessions**: a new login shows on your other devices. Telegram ends
-  a session unused for the period set under Settings → Privacy and Security →
-  "If away for"; then log in again. `telegram_account_read` tells an agent
-  which step a label needs.
-
-### Unofficial, and what Telegram's terms say
-
-The package is not made or endorsed by Telegram. You register your own app
-([API terms §2.1](https://core.telegram.org/api/terms)), and the package and the
-device name the service logs in as identify it as unofficial (§2.2, §2.3).
-
-- **Telegram's terms forbid using platform data for AI.**
-  [§1.5](https://core.telegram.org/api/terms) forbids using data from the
-  platform to train or deploy AI, and a broad reading covers an agent reading
-  your own chats. Unofficial clients are watched and abuse can freeze or ban
-  the account.
-- **`keep_disappearing` and `channels` are off by default.** Keeping
-  disappearing messages goes against §1.4. With it on, the sync service also
-  keeps the files of disappearing, view-once and self-destructing messages as
-  they arrive (up to 100 MB each, never programs or archives), so
-  `telegram_file_save` can save them after Telegram removed them; turning it
-  off deletes those files at the service's next start. For channels, API terms §3.3 asks an
-  app showing channel content to show sponsored messages. Sponsored messages are
-  never fetched or shown (avoiding untrusted prompts reaching the model), and
-  whoever turns `channels` on accepts that §3.3 risk. With `channels` off, no
-  channel is listed, read, mirrored or kept on the sync list, and the sync
-  service deletes every channel and its mirrored messages from the mirror at its
-  next start.
 
 ## Layout
 
