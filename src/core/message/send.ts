@@ -23,7 +23,7 @@ export const telegramMessageSend = defineTool({
     "Sends one text to a chat by id: a person, a group, a forum topic or Saved Messages (the user's own chat), optionally as a reply.",
     "`chat` is a chat id from `telegram_chat_read`, never a name, username or phone number.",
     `\`text\` goes out exactly as written, never read as Markdown or HTML, surrounding blank space trimmed, at most ${TEXT_MAX_UNITS} characters; a longer text is several calls.`,
-    "`topic` names a forum topic (an id from `telegram_chat_read` `topics`); `reply_to` replies to a message of that chat by its id.",
+    "`topic` names a topic of a chat with topics (`forum` in `telegram_chat_read`: a forum supergroup or a bot with threads), an id from `telegram_chat_read` `topics`; without it the message goes to the General topic, which the apps show for a bot as its new chat. `reply_to` replies to a message of that chat by its id, in that message's topic.",
     "Needs the sync service running. Sending files is a separate tool.",
     "A result means Telegram accepted the message, not that anyone has read it. `duplicate` means an earlier delivery of this same call had already gone out: it was sent once, and it must not be sent again.",
     "A failure `uncertain` means the message may have gone out: check the chat in Telegram (the error lists the matching messages of the user's that the mirror saw) and never send it again without the user checking.",

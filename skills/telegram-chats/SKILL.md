@@ -51,7 +51,8 @@ never loop live reads over many chats.
   `before`, oldest first. Forum chats take `topic` to stay within one topic.
   `next` continues with older messages.
 - `topics` lists the topics of a forum chat (`chat`), most recently active
-  first. It is always read live from Telegram via the sync service.
+  first: a supergroup with topics, or a bot with threads (both marked
+  `forum: true`). It is always read live from Telegram via the sync service.
 - `search` finds messages in the mirror whose text, caption or file name holds
   every word of `query` (case-insensitive), newest first. It searches across
   every accessible mirrored chat, or stays in one with `chat`, between `after` and

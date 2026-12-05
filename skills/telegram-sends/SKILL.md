@@ -17,9 +17,14 @@ metadata:
   Never use a chat name, a username or a phone number.
 - Saved Messages is the user's own chat (`kind: "self"`). It is a safe place to
   try a send.
-- `topic` is a forum topic's id from `telegram_chat_read` `topics`; 1 is
-  General.
-- `reply_to` is the id of a message in that same chat.
+- `topic` is a topic's id from `telegram_chat_read` `topics`; 1 is General.
+  Only a chat `telegram_chat_read` marks `forum: true` has topics: a forum
+  supergroup, or a bot with threads. A chat without topics refuses `topic`.
+- In a chat with topics, a send without `topic` goes to the General topic. The
+  apps show a bot's General topic as "New Chat", so to write in one of a bot's
+  threads, list its `topics` and pass the thread's id.
+- `reply_to` is the id of a message in that same chat. In a chat with topics,
+  the reply stays in the topic of the message it answers.
 
 ## The text
 

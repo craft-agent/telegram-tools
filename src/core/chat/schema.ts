@@ -42,7 +42,7 @@ export const input = z.object({
   method: z
     .enum(METHODS)
     .describe(
-      "`list` finds chats; `view` reads the newest messages of one chat between two times, oldest first; `topics` lists the topics of a forum chat; `search` finds messages in the mirror by words; `around` reads the messages around one; `fetch` adds older history of a mirrored chat to the mirror.",
+      "`list` finds chats; `view` reads the newest messages of one chat between two times, oldest first; `topics` lists the topics of a chat with topics (a forum supergroup or a bot with threads); `search` finds messages in the mirror by words; `around` reads the messages around one; `fetch` adds older history of a mirrored chat to the mirror.",
     ),
   account: accountArgument,
   query: z
