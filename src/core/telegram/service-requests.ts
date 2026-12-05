@@ -8,7 +8,7 @@ import type { MessageInput } from "./mirror-input"
 export const SERVICE_REQUESTS = {
   /** A live read of a chat the mirror does not keep: `HistoryParams` → `HistoryResult`. */
   history: "history",
-  /** A forum supergroup's topics, live: `TopicsParams` → `TopicsResult`. */
+  /** The topics of a chat that has them, live: `TopicsParams` → `TopicsResult`. */
   topics: "topics",
   /** The chat list taken from Telegram now: no parameters → `RefreshResult`. */
   refresh: "refresh",
@@ -66,9 +66,9 @@ export type HistoryResult = { messages: MessageInput[]; more: boolean }
 /** Where a page of topics ended, as Telegram pages them. */
 export type TopicsOffset = { date: number; id: number; topic: number }
 
-/** A forum supergroup's topics, most recently active first. */
+/** The topics of a chat that has them, most recently active first. */
 export type TopicsParams = {
-  /** A forum supergroup the mirror lists. */
+  /** A chat with topics the mirror lists: a forum supergroup or a bot with threads. */
   chat: string
   /** 1 to `TOPICS_LIMIT`. */
   limit: number

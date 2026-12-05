@@ -181,7 +181,7 @@ function topicInfoOf(topic: ForumTopic): TopicInfo {
 async function topics(ctx: SyncRequestsContext, raw: unknown, call: ServiceCall): Promise<TopicsResult> {
   const { chat, limit, offset } = parseTopicsParams(raw)
   const row = listedChat(ctx.mirror, chat)
-  if (row.kind !== "supergroup" || !row.forum) throw new ToolError("invalid_argument", "This chat has no topics.")
+  if (!row.forum) throw new ToolError("invalid_argument", "This chat has no topics.")
 
   const page = await viaTelegram(ctx, call, "topics", () =>
     ctx.client.getForumTopics(Number(chat), { limit, ...(offset ? { offset } : {}) }),
