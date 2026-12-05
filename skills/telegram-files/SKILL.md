@@ -15,7 +15,8 @@ metadata:
 ## Turning it on
 
 The `files` toolset is off by default. It is turned on with the `toolsets`
-setting (such as `account,chats,sync,sends,files`, or `all`); the README
+setting (such as `account,chats,sync,sends,files`, or `all`);
+[Settings](https://github.com/craft-agent/telegram-tools/blob/main/docs/settings.md)
 explains where each harness reads it. If `telegram_file_save` or
 `telegram_file_send` is not available, tell the user instead of looking for
 another way to get or send the file.
