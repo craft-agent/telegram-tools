@@ -214,6 +214,15 @@ export function fakeMessage(overrides: Overrides<tl.RawMessage> = {}): tl.RawMes
   }
 }
 
+/** A bot's rich message in Alice's private chat: no text, its content as blocks. */
+export function fakeRichMessage(blocks: tl.TypePageBlock[], overrides: Overrides<tl.RawMessage> = {}): tl.RawMessage {
+  return fakeMessage({
+    message: "",
+    richMessage: { _: "richMessage", blocks, photos: [], documents: [] },
+    ...overrides,
+  })
+}
+
 /** A service message in Alice's private chat, with fields to override. */
 export function fakeServiceMessage(
   action: tl.TypeMessageAction,

@@ -762,6 +762,18 @@ and every entry point checks them the same way.
   version. Delete for everyone removes the message, its files and its earlier
   versions, with a short-lived tombstone so a fetch in flight does not bring
   it back.
+- **A rich message is kept as text.** A bot's rich message (tables, task
+  lists, collapsible details, math) holds its content as blocks and no text,
+  so a reader would see an empty message. The mirror stores it as
+  Markdown-style text instead: a table as `| a | b |` rows, a task list as
+  `- [x]` lines, a heading as `#`, a quote as `>`, code fenced and math
+  between `$$`. Bold and italics are left unmarked; links and mentions are
+  kept as the text's entities, as for any message. A part that has no text
+  (a photo, a video, a map, an embed, buttons) is a placeholder where it
+  stood, such as `[Photo: caption]`, and the message's `media` is
+  `rich_message` with `what` naming the kinds left out, so an empty message
+  never stands for content the tools could not read. As with other media,
+  no coordinates and no file ids are kept.
 - **Disappearing and view-once messages leave when they expire.** They leave
   the mirror with their files by default, as their sender meant and the API
   terms §1.4 require. With the `keep_disappearing` boolean option on they are

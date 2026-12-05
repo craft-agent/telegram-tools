@@ -21,6 +21,7 @@ import {
   senderOf,
   topicOf,
 } from "./from-mtcute-parts"
+import { richOf } from "./from-mtcute-rich"
 import type { ChatInput, ChatKind, DeleteInput, MessageInput, ReadInput, TopicInput } from "./mirror-input"
 
 /** The kinds of group chat the mirror keeps; monoforums and communities are left out. */
@@ -94,6 +95,23 @@ export function chatInputOfDialog(dialog: Dialog): ChatInput | null {
   }
 }
 
+/** The media type of a rich message that holds something the text cannot carry. */
+export const RICH_MESSAGE_MEDIA = "rich_message"
+
+/**
+ * What a message says and carries: its text, the text's entities and a summary
+ * of its media. A rich message has no text of its own; its content is read as
+ * Markdown-style text with entities, and what the text leaves out (photos,
+ * files, maps) is named in a `rich_message` media summary. Without such
+ * leftovers a rich message has the media of any message, normally none.
+ */
+export function contentOf(message: Message): Pick<MessageInput, "body" | "entities" | "media"> {
+  const rich = richOf(message)
+  if (!rich) return { body: message.text || null, entities: entitiesOf(message), media: mediaOf(message) }
+  const media = rich.leftOut.length > 0 ? { type: RICH_MESSAGE_MEDIA, what: rich.leftOut.join(", ") } : mediaOf(message)
+  return { body: rich.body, entities: rich.entities, media }
+}
+
 /**
  * A message in full, or null when its chat is one the mirror does not keep.
  * Only what the mirror stores is copied: a file's facts, never its id,
@@ -116,9 +134,7 @@ export function messageInputOf(message: Message): MessageInput | null {
     sender,
     senderName,
     kind: message.isService ? "service" : "message",
-    body: message.text || null,
-    entities: entitiesOf(message),
-    media: mediaOf(message),
+    ...contentOf(message),
     action: actionOf(message),
     reply: replyOf(message),
     forward: forwardOf(message),
