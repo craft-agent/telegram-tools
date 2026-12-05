@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { fakeMessage, fakeUser, messageOf } from "./fake-telegram.testing"
 import { storeMessage } from "./ingest-messages"
 import { chatRow, messageInput, messageRow, rowsOf } from "./mirror.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import {
   OPEN_TOPIC,
   SENT_DATE,
@@ -162,6 +162,17 @@ describe("a text sent in an updates group", () => {
       topMsgId: OPEN_TOPIC,
     })
     expect(row(FORUM, 61)).toMatchObject({ topic: OPEN_TOPIC, reply: null })
+  })
+
+  test("in a topic of a bot with threads goes to the bot with the topic header", async () => {
+    fixture.client.setCallAnswer(shortSent(62))
+
+    await send(fixture, { chat: BOT_FORUM, text: TEXT, topic: OPEN_TOPIC })
+
+    expect(sendsOf(fixture)[0]?.request).toMatchObject({
+      peer: { _: "inputPeerUser", userId: Number(BOT_FORUM) },
+      replyTo: { _: "inputReplyToMessage", replyToMsgId: OPEN_TOPIC, topMsgId: OPEN_TOPIC },
+    })
   })
 
   test("an update for the same message later is an upsert, not a second row", async () => {

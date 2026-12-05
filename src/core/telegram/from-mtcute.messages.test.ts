@@ -9,6 +9,7 @@ import {
   chatPeer,
   fakeBasicGroup,
   fakeBold,
+  fakeBot,
   fakeChannel,
   fakeForwardHeader,
   fakeMentionName,
@@ -189,6 +190,21 @@ describe("messageInputOf in a forum", () => {
 
   test("has no topic in the General topic, where messages carry no topic header", () => {
     expect(inputOf(fakeMessage(inForum), forum, alice)).toMatchObject({ topic: null, reply: null })
+  })
+})
+
+describe("messageInputOf in the chat of a bot with threads", () => {
+  const bot = fakeBot({ botForumView: true })
+  const inBotChat = { peerId: userPeer(FAKE_IDS.bot), fromId: userPeer(FAKE_IDS.bot) }
+
+  test("sits in the topic it was posted to", () => {
+    const raw = fakeMessage({ ...inBotChat, replyTo: fakeTopicReplyHeader(5) })
+    expect(inputOf(raw, bot)).toMatchObject({ chat: FAKE_MARKED.bot, topic: 5, reply: null })
+  })
+
+  test("sits in the topic and names the message it replies to", () => {
+    const raw = fakeMessage({ ...inBotChat, replyTo: fakeTopicReplyHeader(5, 7) })
+    expect(inputOf(raw, bot)).toMatchObject({ chat: FAKE_MARKED.bot, topic: 5, reply: { id: 7, topic: 5 } })
   })
 })
 

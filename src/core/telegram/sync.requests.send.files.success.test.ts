@@ -2,7 +2,7 @@ import { Long } from "@mtcute/core"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { storeMessage } from "./ingest-messages"
 import { messageInput, messageRow } from "./mirror.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import {
   FILE_A,
   FILE_B,
@@ -116,6 +116,15 @@ describe("one file sent", () => {
       _: "inputReplyToMessage",
       replyToMsgId: OPEN_TOPIC,
       topMsgId: OPEN_TOPIC,
+    })
+  })
+
+  test("in a topic of a bot with threads goes to the bot with the topic header", async () => {
+    await sendFiles(fixture, { chat: BOT_FORUM, files: files(FILE_A), topic: OPEN_TOPIC })
+
+    expect(requestsOf(fixture, "messages.sendMedia")[0]?.request).toMatchObject({
+      peer: { _: "inputPeerUser", userId: Number(BOT_FORUM) },
+      replyTo: { _: "inputReplyToMessage", replyToMsgId: OPEN_TOPIC, topMsgId: OPEN_TOPIC },
     })
   })
 
