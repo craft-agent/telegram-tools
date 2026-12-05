@@ -1,7 +1,15 @@
 import { Long, tl } from "@mtcute/core"
 import { describe, expect, test } from "bun:test"
 import { ToolError, type ErrorCode } from "../errors"
-import { FAKE_DATE, channelPeer, fakeMessage, fakeSelf, fakeSupergroup, fakeUser } from "./fake-telegram.testing"
+import {
+  FAKE_DATE,
+  channelPeer,
+  fakeMessage,
+  fakeSelf,
+  fakeServiceMessage,
+  fakeSupergroup,
+  fakeUser,
+} from "./fake-telegram.testing"
 import { rpcError } from "./login.testing"
 import { UNCERTAIN_ADVICE } from "./service-errors"
 import { answered } from "./sync-client-send.testing"
@@ -83,6 +91,12 @@ describe("a refusal Telegram gave", () => {
       )
     })
   }
+
+  test("a refusal that only a topic's creation gives is no forbidden send", () => {
+    expect(failureOf(answered(403, "BOT_FORUM_CREATE_FORBIDDEN"))).toEqual(
+      new ToolError("upstream_error", "Telegram refused the send (BOT_FORUM_CREATE_FORBIDDEN); nothing was sent."),
+    )
+  })
 
   test("a refusal's own message text never reaches the answer", () => {
     const error = answered(403, "CHAT_WRITE_FORBIDDEN")
@@ -204,6 +218,19 @@ describe("the message found in a response", () => {
 
     expect(sent).toMatchObject({ form: "full", id: 5, date: (FAKE_DATE + 7) * 1000 })
     expect(sent?.form === "full" && sent.message.text).toBe("mine")
+  })
+
+  test("a service message the matching update names is taken too, as a created topic's is", () => {
+    const opening = fakeServiceMessage(
+      { _: "messageActionTopicCreate", title: "Topic", iconColor: 1 },
+      { id: 5, out: true, peerId: channelPeer(), date: FAKE_DATE + 7 },
+    )
+    const response = group([named(5), { _: "updateNewChannelMessage", message: opening, pts: 1, ptsCount: 1 }])
+
+    const sent = sentMessageOf(response, randomId)
+
+    expect(sent).toMatchObject({ form: "full", id: 5, date: (FAKE_DATE + 7) * 1000 })
+    expect(sent?.form === "full" && sent.message.action?.type).toBe("topic_created")
   })
 
   test("a combined group is read too", () => {

@@ -53,6 +53,45 @@ const INVALID_TEXT_ERRORS: readonly string[] = ["MESSAGE_TOO_LONG", "MESSAGE_EMP
 /** The refusals that say the caption cannot be sent. */
 const INVALID_CAPTION_ERRORS: readonly string[] = ["MEDIA_CAPTION_TOO_LONG"]
 
+/**
+ * The words of the errors a failed call answers with, so that what the call
+ * does is never named as another thing: a send speaks of messages and sending,
+ * a topic's creation of the topic and creating it.
+ */
+export type OutcomeWords = {
+  /** What may have happened when the outcome is open, as the start of "<…> (<reason>)": "The message may have been sent". */
+  uncertain: string
+  /** What a refusal leaves true, as "; <…>.": "nothing was sent". */
+  nothing: string
+  /** A rate-limit refusal's subject, followed by "; <nothing>. Try again in N seconds.". */
+  limited: string
+  /** The generic refusal Telegram gave before storing anything. */
+  refused: string
+  /** The refusal that says this account may not do it here. */
+  forbidden: string
+  /** The refusal that says the chat, the topic or the message to reply to is not there. */
+  notFound: string
+  /** Names that say `forbidden` for this call only, besides `FORBIDDEN_ERRORS`. */
+  forbiddenNames: readonly string[]
+  /** The refusals that say a part of the request cannot be accepted, by Telegram's names, with what each refuses. */
+  invalid: readonly { names: readonly string[]; what: string }[]
+}
+
+/** The words of a send's errors, in every text, caption and file send. */
+export const SEND_WORDS: OutcomeWords = {
+  uncertain: "The message may have been sent",
+  nothing: "nothing was sent",
+  limited: "Telegram is limiting sends from this account",
+  refused: "Telegram refused the send",
+  forbidden: "Telegram does not let this account send here",
+  notFound: "Telegram has no such chat, topic or message to reply to",
+  forbiddenNames: [],
+  invalid: [
+    { names: INVALID_TEXT_ERRORS, what: "Telegram refused the text" },
+    { names: INVALID_CAPTION_ERRORS, what: "Telegram refused the caption" },
+  ],
+}
+
 /** What went with a send besides the answer. */
 export type SendTrouble = {
   /** The connection left `connected` while the call was out: an earlier delivery of it may have landed. */
@@ -89,14 +128,14 @@ export function isRandomIdDuplicate(error: unknown): boolean {
   return tl.RpcError.is(error, RANDOM_ID_DUPLICATE)
 }
 
-/** The error of a send that may have gone out: `reason` says why in words without content, ids or names. */
-export function uncertainSend(reason: string): ToolError {
-  return new ToolError("uncertain", `The message may have been sent (${reason}). ${UNCERTAIN_ADVICE}`)
+/** The error of a call that may have gone out: `reason` says why in words without content, ids or names. */
+export function uncertainSend(reason: string, words: OutcomeWords = SEND_WORDS): ToolError {
+  return new ToolError("uncertain", `${words.uncertain} (${reason}). ${UNCERTAIN_ADVICE}`)
 }
 
-/** The error of a send Telegram refused before storing anything, with Telegram's name for the refusal. */
-function refusedSend(code: ErrorCode, what: string, name: string): ToolError {
-  return new ToolError(code, `${what} (${name}); nothing was sent.`)
+/** The error of a call Telegram refused before storing anything, with Telegram's name for the refusal. */
+function refusedSend(code: ErrorCode, what: string, name: string, words: OutcomeWords): ToolError {
+  return new ToolError(code, `${what} (${name}); ${words.nothing}.`)
 }
 
 /** The seconds a rate-limit refusal asks to wait, or undefined when the refusal is not one. */
@@ -108,48 +147,46 @@ export function rateLimitSecondsOf(error: tl.RpcError): number | undefined {
 }
 
 /** The error for a refusal that Telegram gave, when it can be told from its name; undefined for any other. */
-export function refusalOf(error: tl.RpcError): ToolError | undefined {
+export function refusalOf(error: tl.RpcError, words: OutcomeWords = SEND_WORDS): ToolError | undefined {
   const name = String(error.text)
   const seconds = rateLimitSecondsOf(error)
   if (seconds !== undefined) {
-    return new ToolError(
-      "rate_limited",
-      `Telegram is limiting sends from this account; nothing was sent. Try again in ${seconds} seconds.`,
-    )
+    return new ToolError("rate_limited", `${words.limited}; ${words.nothing}. Try again in ${seconds} seconds.`)
   }
-  if (FORBIDDEN_ERRORS.includes(name)) {
-    return refusedSend("forbidden", "Telegram does not let this account send here", name)
+  if (FORBIDDEN_ERRORS.includes(name) || words.forbiddenNames.includes(name)) {
+    return refusedSend("forbidden", words.forbidden, name, words)
   }
-  if (NOT_FOUND_ERRORS.includes(name)) {
-    return refusedSend("not_found", "Telegram has no such chat, topic or message to reply to", name)
-  }
-  if (INVALID_TEXT_ERRORS.includes(name)) return refusedSend("invalid_argument", "Telegram refused the text", name)
-  if (INVALID_CAPTION_ERRORS.includes(name)) {
-    return refusedSend("invalid_argument", "Telegram refused the caption", name)
-  }
+  if (NOT_FOUND_ERRORS.includes(name)) return refusedSend("not_found", words.notFound, name, words)
+  const invalid = words.invalid.find(({ names }) => names.includes(name))
+  if (invalid) return refusedSend("invalid_argument", invalid.what, name, words)
   if (REFUSAL_CODES.includes(error.code) && name !== CALL_TIMEOUT) {
-    return refusedSend("upstream_error", "Telegram refused the send", name)
+    return refusedSend("upstream_error", words.refused, name, words)
   }
   return undefined
 }
 
 /**
- * The error a failed send answers with. A refusal Telegram gave stands as
- * what it says (the message was not sent), unless the connection was
- * re-established while the call was out: then an earlier delivery may have
- * landed and the refusal may answer the repeat. Everything else leaves the
- * outcome open and is `uncertain`: a server error, mtcute's own timeout, a
- * session that ended, a connection that failed, a call that was abandoned.
- * `RANDOM_ID_DUPLICATE` is not a failure; see `isRandomIdDuplicate`.
+ * The error a failed call answers with, in the `words` of what it does (a
+ * send's by default). A refusal Telegram gave stands as what it says (nothing
+ * was done), unless the connection was re-established while the call was out:
+ * then an earlier delivery may have landed and the refusal may answer the
+ * repeat. Everything else leaves the outcome open and is `uncertain`: a server
+ * error, mtcute's own timeout, a session that ended, a connection that failed,
+ * a call that was abandoned. `RANDOM_ID_DUPLICATE` is not a failure; see
+ * `isRandomIdDuplicate`.
  */
-export function sendFailureOf(error: unknown, { reconnected, aborted }: SendTrouble): ToolError {
-  if (isSessionEnded(error)) return uncertainSend("Telegram ended the session")
+export function sendFailureOf(
+  error: unknown,
+  { reconnected, aborted }: SendTrouble,
+  words: OutcomeWords = SEND_WORDS,
+): ToolError {
+  if (isSessionEnded(error)) return uncertainSend("Telegram ended the session", words)
   if (!tl.RpcError.is(error)) {
-    return uncertainSend(aborted ? "the request was cancelled" : "the connection to Telegram failed")
+    return uncertainSend(aborted ? "the request was cancelled" : "the connection to Telegram failed", words)
   }
   const name = String(error.text)
-  if (reconnected) return uncertainSend(`the connection came back while Telegram was answering ${name}`)
-  return refusalOf(error) ?? uncertainSend(`Telegram answered ${name}`)
+  if (reconnected) return uncertainSend(`the connection came back while Telegram was answering ${name}`, words)
+  return refusalOf(error, words) ?? uncertainSend(`Telegram answered ${name}`, words)
 }
 
 /**
@@ -182,7 +219,10 @@ export function sentFilesOf(response: tl.TypeUpdates, randomIds: readonly Long[]
   return found.every((sent) => sent !== undefined) ? found : undefined
 }
 
-/** The message of an updates group that the `updateMessageID` carrying `randomId` names, with the message itself. */
+/**
+ * The message of an updates group that the `updateMessageID` carrying `randomId` names, with the message itself.
+ * A service message counts: it is what a created topic's id names.
+ */
 function fullSentMessageOf(response: tl.TypeUpdates, randomId: Long): FullSentMessage | undefined {
   if (response._ !== "updates" && response._ !== "updatesCombined") return undefined
   const named = response.updates.find(
@@ -191,7 +231,7 @@ function fullSentMessageOf(response: tl.TypeUpdates, randomId: Long): FullSentMe
   if (!named) return undefined
   for (const update of response.updates) {
     if (update._ !== "updateNewMessage" && update._ !== "updateNewChannelMessage") continue
-    if (update.message._ !== "message" || update.message.id !== named.id) continue
+    if (update.message._ === "messageEmpty" || update.message.id !== named.id) continue
     const message = new Message(update.message, PeersIndex.from(response))
     return { form: "full", id: named.id, date: message.date.getTime(), message }
   }

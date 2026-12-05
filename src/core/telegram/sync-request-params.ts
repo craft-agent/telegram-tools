@@ -14,7 +14,9 @@ import {
   SYNC_LIST_LIMIT,
   TEXT_MAX_UNITS,
   TOPICS_LIMIT,
+  TOPIC_TITLE_MAX_UNITS,
   type AroundParams,
+  type CreateTopicParams,
   type DeleteParams,
   type DownloadParams,
   type EditParams,
@@ -48,6 +50,7 @@ const DELETE_KEYS = ["chat", "id"]
 const REACT_KEYS = ["chat", "id", "emoji", "remove"]
 const PIN_KEYS = ["chat", "id", "unpin", "notify", "both_sides"]
 const MARK_READ_KEYS = ["chat", "up_to", "topic"]
+const CREATE_TOPIC_KEYS = ["chat", "title"]
 
 /** The most bytes a file name may take: what every file system takes. */
 const FILE_NAME_MAX_BYTES = 255
@@ -263,6 +266,26 @@ export function parseMarkReadParams(params: unknown): MarkReadParams {
   const parsed: MarkReadParams = { chat: chatAt(fields), up_to: numberAt(fields, "up_to", isIdNumber, ID_TEXT) }
   const topic = optionalNumberAt(fields, "topic", isIdNumber, ID_TEXT)
   if (topic !== undefined) parsed.topic = topic
+  return parsed
+}
+
+/** The title of a `create_topic` request, when it has one: not blank, already trimmed, and within Telegram's length. Never echoed in an error. */
+function topicTitleAt(fields: Record<string, unknown>): string | undefined {
+  const { title } = fields
+  if (title === undefined) return undefined
+  if (typeof title !== "string") throw invalid("title must be a string.")
+  if (title.trim() === "") throw invalid("title must not be blank.")
+  if (title !== title.trim()) throw invalid("title must not start or end with blank space.")
+  if (title.length > TOPIC_TITLE_MAX_UNITS) throw invalid(`title must be at most ${TOPIC_TITLE_MAX_UNITS} characters.`)
+  return title
+}
+
+/** The parameters of a `create_topic` request, checked; anything off is `invalid_argument`. */
+export function parseCreateTopicParams(params: unknown): CreateTopicParams {
+  const fields = recordOf(params, CREATE_TOPIC_KEYS, "The create_topic parameters")
+  const parsed: CreateTopicParams = { chat: chatAt(fields) }
+  const title = topicTitleAt(fields)
+  if (title !== undefined) parsed.title = title
   return parsed
 }
 
