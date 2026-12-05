@@ -21,7 +21,8 @@ What the mirror keeps depends on the kind of chat:
 - Supergroups and channels are mirrored only while on the sync list (at most
   30 chats).
 - Channels can be listed, read or mirrored only with the `channels` setting on
-  (off by default; turning it on accepts the API terms §3.3 risk the README
+  (off by default; turning it on accepts the API terms §3.3 risk that
+  [Unofficial, and what Telegram's terms say](https://github.com/craft-agent/telegram-tools/blob/main/docs/settings.md#unofficial-and-what-telegrams-terms-say)
   explains; with it off no channel is listed, read or kept, and the service
   deletes every channel at its next start).
 
