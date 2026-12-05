@@ -37,6 +37,11 @@ export type FakeActionScript =
 /** How `call` answers: one answer for every call, or one worked out from the request (to echo its `random_id`). */
 export type FakeCallScript = FakeCallAnswer | ((send: FakeSend) => FakeCallAnswer | Promise<FakeCallAnswer>)
 
+/** How `call` answers the creation of a forum topic: one answer for every call, or one worked out from the request (to echo its `random_id`). */
+export type FakeTopicScript =
+  | FakeCallAnswer
+  | ((send: FakeSend<tl.messages.RawCreateForumTopicRequest>) => FakeCallAnswer | Promise<FakeCallAnswer>)
+
 /** How `call` answers a file send's requests: the media of `messages.uploadMedia`, the updates of the sends. */
 export type FakeFileScript = (
   send: FakeSend<FakeFileRequest>,
@@ -46,6 +51,8 @@ export type FakeFileScript = (
 export type FakeSendMethods = {
   /** Sets how every later `call` of a text send answers; an error is thrown by it. */
   setCallAnswer(script: FakeCallScript): void
+  /** Sets how every later `call` that creates a forum topic answers; an error is thrown by it. */
+  setTopicAnswer(script: FakeTopicScript): void
   /** Sets how every later `call` of a file send's requests answers; an error is thrown by it. */
   setFileAnswer(script: FakeFileScript): void
   /** Sets how every later `call` of an edit, a delete, a reaction, a pin or a read mark answers; an error is thrown by it. */
@@ -54,7 +61,8 @@ export type FakeSendMethods = {
   handled: { update: tl.TypeUpdates; noDispatch?: boolean }[]
   resolvePeer(chat: number): Promise<tl.TypeInputPeer>
   call(
-    request: tl.messages.RawSendMessageRequest | FakeFileRequest | FakeActionRequest,
+    request:
+      tl.messages.RawSendMessageRequest | tl.messages.RawCreateForumTopicRequest | FakeFileRequest | FakeActionRequest,
     options?: RpcCallOptions,
   ): Promise<tl.TypeUpdates | tl.messages.TypeAffectedMessages | boolean>
   handleClientUpdate(update: tl.TypeUpdates, noDispatch?: boolean): void
@@ -75,18 +83,22 @@ function inputPeerOf(chat: number): tl.TypeInputPeer {
 /** The send methods of the fake client; `record` is the fake's own, which notes a call and throws a scripted failure. */
 export function fakeSendMethods(record: (method: FakeMethod, arg?: unknown) => void): FakeSendMethods {
   let script: FakeCallScript = new Error("no answer was scripted")
+  let topicScript: FakeTopicScript = new Error("no answer was scripted")
   let fileScript: FakeFileScript = () => new Error("no answer was scripted")
   let actionScript: FakeActionScript = new Error("no answer was scripted")
   const handled: FakeSendMethods["handled"] = []
 
   /** What the script of the request's kind answers it with. */
   async function answerOf(
-    request: tl.messages.RawSendMessageRequest | FakeFileRequest | FakeActionRequest,
+    request:
+      tl.messages.RawSendMessageRequest | tl.messages.RawCreateForumTopicRequest | FakeFileRequest | FakeActionRequest,
     options: RpcCallOptions,
   ): Promise<FakeActionAnswer | FakeCallAnswer | tl.TypeMessageMedia> {
     switch (request._) {
       case "messages.sendMessage":
         return typeof script === "function" ? script({ request, options }) : script
+      case "messages.createForumTopic":
+        return typeof topicScript === "function" ? topicScript({ request, options }) : topicScript
       case "messages.editMessage":
       case "messages.deleteMessages":
       case "channels.deleteMessages":
@@ -104,6 +116,7 @@ export function fakeSendMethods(record: (method: FakeMethod, arg?: unknown) => v
   return {
     handled,
     setCallAnswer: (next) => void (script = next),
+    setTopicAnswer: (next) => void (topicScript = next),
     setFileAnswer: (next) => void (fileScript = next),
     setActionAnswer: (next) => void (actionScript = next),
     async resolvePeer(chat) {

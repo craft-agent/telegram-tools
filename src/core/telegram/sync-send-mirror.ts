@@ -1,6 +1,6 @@
 import { ToolError } from "../errors"
 import type { Mirror } from "./mirror"
-import type { SendParams, SentFile } from "./service-requests"
+import type { CreateTopicParams, SendParams, SentFile } from "./service-requests"
 import { listedChat } from "./sync-request-calls"
 
 /** How long before a call started a message of the user's still counts as that call's own delivery, in milliseconds. */
@@ -33,6 +33,58 @@ export function checkSendable(
   if (reply_to !== undefined && row.followed && !hasMessage(mirror, chat, reply_to)) {
     throw new ToolError("not_found", `No message ${reply_to} in this chat to reply to; nothing was sent.`)
   }
+}
+
+/**
+ * Refuses a topic that the mirror shows cannot be created, before anything is
+ * sent. The chat must be one the mirror lists (`not_found`); one the account
+ * left, or knows it cannot write in, is `forbidden`. It must have topics, and
+ * only a bot's chat takes a topic without a title (`invalid_argument`).
+ */
+export function checkTopicCreatable(mirror: Mirror, { chat, title }: CreateTopicParams): void {
+  const row = listedChat(mirror, chat)
+  if (row.left) throw new ToolError("forbidden", "You are no longer in this chat; nothing was created.")
+  if (row.can_send === 0) throw new ToolError("forbidden", "You cannot write in this chat; nothing was created.")
+  if (!row.forum) throw new ToolError("invalid_argument", "This chat has no topics; nothing was created.")
+  if (title === undefined && row.kind !== "bot") {
+    throw new ToolError("invalid_argument", "A topic here needs a title; nothing was created.")
+  }
+}
+
+/**
+ * The id of the topic an earlier delivery of a topic's creation left in the
+ * mirror: the only topic of `chat` with exactly this `title` (null for a bot's
+ * topic created without one) updated since a minute before the call began
+ * (`startedAt`, in milliseconds). Undefined when the mirror has none, or has
+ * several that it cannot tell apart.
+ */
+export function createdTopicId(
+  mirror: Mirror,
+  chat: string,
+  title: string | undefined,
+  startedAt: number,
+): number | undefined {
+  const rows = mirror
+    .prepare("SELECT id FROM topics WHERE chat = ? AND title IS ? AND updated >= ? LIMIT 2")
+    .all(chat, title ?? null, startedAt - DUPLICATE_LOOKBACK_MS) as { id: number }[]
+  return rows.length === 1 ? rows[0]!.id : undefined
+}
+
+/**
+ * The send with the topic of the message it replies to, when it names a reply
+ * and no topic: the topic header then keeps the reply in its topic, as the
+ * apps send it. Only a message the mirror holds names its topic; one of the
+ * General topic, or one the mirror lacks, leaves the send as it is.
+ */
+export function withReplyTopic<Params extends Pick<SendParams, "chat" | "topic" | "reply_to">>(
+  mirror: Mirror,
+  params: Params,
+): Params {
+  if (params.topic !== undefined || params.reply_to === undefined) return params
+  const row = mirror
+    .prepare("SELECT topic FROM messages WHERE chat = ? AND id = ?")
+    .get(params.chat, params.reply_to) as { topic: number | null } | undefined
+  return row?.topic == null ? params : { ...params, topic: row.topic }
 }
 
 /**

@@ -36,6 +36,7 @@ import { RequestQueue } from "./sync-request-queue"
 import { deleteRequest } from "./sync-delete"
 import { editRequest } from "./sync-edit"
 import { markReadRequest } from "./sync-mark-read"
+import { createTopicRequest } from "./sync-create-topic"
 import { pinRequest } from "./sync-pin"
 import { reactRequest } from "./sync-react"
 import { sendRequest } from "./sync-send"
@@ -181,7 +182,7 @@ function topicInfoOf(topic: ForumTopic): TopicInfo {
 async function topics(ctx: SyncRequestsContext, raw: unknown, call: ServiceCall): Promise<TopicsResult> {
   const { chat, limit, offset } = parseTopicsParams(raw)
   const row = listedChat(ctx.mirror, chat)
-  if (row.kind !== "supergroup" || !row.forum) throw new ToolError("invalid_argument", "This chat has no topics.")
+  if (!row.forum) throw new ToolError("invalid_argument", "This chat has no topics.")
 
   const page = await viaTelegram(ctx, call, "topics", () =>
     ctx.client.getForumTopics(Number(chat), { limit, ...(offset ? { offset } : {}) }),
@@ -322,8 +323,9 @@ async function fetchRequest(
  * download; `edit` and `delete` change one of the user's own messages and
  * record it, `react` changes the user's reaction on a message and records it,
  * `pin` pins or unpins a message, and `mark_read` marks a chat or a forum
- * topic read up to a message and records the chat's read mark, on that same
- * queue.
+ * topic read up to a message and records the chat's read mark, and
+ * `create_topic` creates a forum topic and records its opening service
+ * message, on that same queue.
  */
 export function syncRequestHandlers(ctx: SyncRequestsContext): Record<string, ServiceHandler> {
   const fetches = new RequestQueue()
@@ -344,5 +346,6 @@ export function syncRequestHandlers(ctx: SyncRequestsContext): Record<string, Se
     [SERVICE_REQUESTS.react]: (params, call) => reactRequest(callContext(ctx, call), sends, params, call),
     [SERVICE_REQUESTS.pin]: (params, call) => pinRequest(callContext(ctx, call), sends, params, call),
     [SERVICE_REQUESTS.markRead]: (params, call) => markReadRequest(callContext(ctx, call), sends, params, call),
+    [SERVICE_REQUESTS.createTopic]: (params, call) => createTopicRequest(callContext(ctx, call), sends, params, call),
   }
 }

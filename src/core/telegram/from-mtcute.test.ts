@@ -64,7 +64,20 @@ describe("chatInputOf a person", () => {
       kind: "bot",
       name: "Example Bot",
       username: null,
+      forum: false,
     })
+  })
+
+  test("is a forum for a bot with threads", () => {
+    expect(chatInputOf(new User(fakeBot({ botForumView: true })))?.forum).toBe(true)
+  })
+
+  test("says nothing about a bot's threads when it is only a stub", () => {
+    expect(chatInputOf(new User(fakeBot({ min: true })))).not.toHaveProperty("forum")
+  })
+
+  test("says nothing about threads for a person", () => {
+    expect(chatInputOf(new User(fakeUser()))).not.toHaveProperty("forum")
   })
 
   test("never carries the phone number", () => {

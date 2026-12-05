@@ -8,7 +8,7 @@ import type { MessageInput } from "./mirror-input"
 export const SERVICE_REQUESTS = {
   /** A live read of a chat the mirror does not keep: `HistoryParams` → `HistoryResult`. */
   history: "history",
-  /** A forum supergroup's topics, live: `TopicsParams` → `TopicsResult`. */
+  /** The topics of a chat that has them, live: `TopicsParams` → `TopicsResult`. */
   topics: "topics",
   /** The chat list taken from Telegram now: no parameters → `RefreshResult`. */
   refresh: "refresh",
@@ -36,6 +36,8 @@ export const SERVICE_REQUESTS = {
   pin: "pin",
   /** A chat, or one forum topic, marked read up to a message, and the chat's read mark moved in the mirror: `MarkReadParams` → `MarkReadResult`. */
   markRead: "mark_read",
+  /** One forum topic created in a chat with topics, with one `random_id`, and its opening service message recorded in the mirror: `CreateTopicParams` → `CreateTopicResult`. */
+  createTopic: "create_topic",
 } as const
 
 /** The most messages one live read returns. */
@@ -66,9 +68,9 @@ export type HistoryResult = { messages: MessageInput[]; more: boolean }
 /** Where a page of topics ended, as Telegram pages them. */
 export type TopicsOffset = { date: number; id: number; topic: number }
 
-/** A forum supergroup's topics, most recently active first. */
+/** The topics of a chat that has them, most recently active first. */
 export type TopicsParams = {
-  /** A forum supergroup the mirror lists. */
+  /** A chat with topics the mirror lists: a forum supergroup or a bot with threads. */
   chat: string
   /** 1 to `TOPICS_LIMIT`. */
   limit: number
@@ -372,3 +374,29 @@ export type MarkReadParams = {
  * mark in the mirror, so the call is always made for one.
  */
 export type MarkReadResult = { chat: string; up_to: number; topic?: number; already?: true }
+
+/** The most UTF-16 units a topic's title may have: Telegram's limit. */
+export const TOPIC_TITLE_MAX_UNITS = 128
+
+/**
+ * The title sent for a bot's topic created without one. Telegram marks it
+ * missing, for the bot to replace; it is what the apps show for such a topic.
+ */
+export const IMPLICIT_TOPIC_TITLE = "New Chat"
+
+/** One forum topic created. */
+export type CreateTopicParams = {
+  /** A chat with topics the mirror lists: a forum supergroup or a bot with threads. */
+  chat: string
+  /** 1 to `TOPIC_TITLE_MAX_UNITS` UTF-16 units, already trimmed; left out only for a bot, whose topic is then created untitled for the bot to name. */
+  title?: string
+}
+
+/**
+ * What Telegram accepted: the new `topic`'s id, which is the id of the service
+ * message that opens it. `duplicate` is set when Telegram answered
+ * `RANDOM_ID_DUPLICATE`: an earlier delivery of this call landed and no second
+ * topic exists; `topic` is then left out when the mirror cannot tell which
+ * topic it was.
+ */
+export type CreateTopicResult = { topic?: number; duplicate?: true }

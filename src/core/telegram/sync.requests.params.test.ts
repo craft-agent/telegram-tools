@@ -193,7 +193,7 @@ describe("the chat a request names", () => {
     expect(telegramCalls()).toEqual([])
   })
 
-  test("a chat that is not a forum supergroup has no topics", async () => {
+  test("a chat without topics has no topics", async () => {
     for (const chat of [KEPT, PLAIN]) {
       expect(await refusal("topics", { chat, limit: 5 })).toMatchObject({
         code: "invalid_argument",

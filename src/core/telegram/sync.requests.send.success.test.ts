@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { fakeMessage, fakeUser, messageOf } from "./fake-telegram.testing"
 import { storeMessage } from "./ingest-messages"
 import { chatRow, messageInput, messageRow, rowsOf } from "./mirror.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import {
   OPEN_TOPIC,
   SENT_DATE,
@@ -118,7 +118,9 @@ describe("a text sent in an updates group", () => {
   beforeEach(async () => {
     seedSendChats(fixture, { mirrorForum: true })
     fixture.seed((mirror) => {
-      storeMessage(mirror, { now: START_MS, keepDisappearing: false }, messageInput({ chat: FORUM, id: 10 }))
+      const ingest = { now: START_MS, keepDisappearing: false }
+      storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 10 }))
+      storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 11, topic: OPEN_TOPIC }))
     })
     await fixture.running()
   })
@@ -151,6 +153,27 @@ describe("a text sent in an updates group", () => {
     expect(JSON.parse(String(row(FORUM, 60)?.reply))).toEqual({ id: 10, topic: OPEN_TOPIC })
   })
 
+  test("as a reply that names no topic goes to the topic of the message it replies to", async () => {
+    fixture.client.setCallAnswer((call) => forumUpdates(call, 63, OPEN_TOPIC, 11))
+
+    await send(fixture, { chat: FORUM, text: TEXT, reply_to: 11 })
+
+    expect(sendsOf(fixture)[0]?.request.replyTo).toEqual({
+      _: "inputReplyToMessage",
+      replyToMsgId: 11,
+      topMsgId: OPEN_TOPIC,
+    })
+    expect(row(FORUM, 63)).toMatchObject({ topic: OPEN_TOPIC })
+  })
+
+  test("as a reply to a message of the General topic carries no topic", async () => {
+    fixture.client.setCallAnswer((call) => forumUpdates(call, 64, undefined, 10))
+
+    await send(fixture, { chat: FORUM, text: TEXT, reply_to: 10 })
+
+    expect(sendsOf(fixture)[0]?.request.replyTo).toEqual({ _: "inputReplyToMessage", replyToMsgId: 10 })
+  })
+
   test("in a topic without a reply is a post to the topic, not a reply", async () => {
     fixture.client.setCallAnswer((call) => forumUpdates(call, 61, OPEN_TOPIC))
 
@@ -162,6 +185,17 @@ describe("a text sent in an updates group", () => {
       topMsgId: OPEN_TOPIC,
     })
     expect(row(FORUM, 61)).toMatchObject({ topic: OPEN_TOPIC, reply: null })
+  })
+
+  test("in a topic of a bot with threads goes to the bot with the topic header", async () => {
+    fixture.client.setCallAnswer(shortSent(62))
+
+    await send(fixture, { chat: BOT_FORUM, text: TEXT, topic: OPEN_TOPIC })
+
+    expect(sendsOf(fixture)[0]?.request).toMatchObject({
+      peer: { _: "inputPeerUser", userId: Number(BOT_FORUM) },
+      replyTo: { _: "inputReplyToMessage", replyToMsgId: OPEN_TOPIC, topMsgId: OPEN_TOPIC },
+    })
   })
 
   test("an update for the same message later is an upsert, not a second row", async () => {

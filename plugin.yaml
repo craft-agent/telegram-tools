@@ -20,6 +20,7 @@ provides_tools:
   - telegram_sync_add
   - telegram_sync_read
   - telegram_sync_remove
+  - telegram_topic_create
 provides_hooks:
   - pre_tool_call
 config_schema:

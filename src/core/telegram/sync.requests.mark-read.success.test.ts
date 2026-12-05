@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { THEIRS, actionsOf, affected } from "./sync-action.testing"
 import {
+  IN_BOT_TOPIC,
   IN_FORUM,
   KEPT_UNREAD,
   NEWER,
@@ -10,7 +11,7 @@ import {
   seedMarkReadChats,
   storedIdsOf,
 } from "./sync-mark-read.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import { OPEN_TOPIC, STORED_IDS } from "./sync-send.testing"
 import { syncFixture, type SyncFixture } from "./sync.testing"
 
@@ -97,6 +98,23 @@ describe("a read mark Telegram accepts", () => {
     await markRead(fixture, { chat: FORUM, up_to: IN_FORUM.general, topic: 1 })
 
     expect(request()).toEqual({ _: "messages.readDiscussion", peer: channel, msgId: 1, readMaxId: IN_FORUM.general })
+  })
+
+  test("for a topic of a bot with threads is one messages.readDiscussion with the bot", async () => {
+    fixture.client.setActionAnswer(true)
+
+    expect(await markRead(fixture, { chat: BOT_FORUM, up_to: IN_BOT_TOPIC, topic: OPEN_TOPIC })).toEqual({
+      chat: BOT_FORUM,
+      up_to: IN_BOT_TOPIC,
+      topic: OPEN_TOPIC,
+    })
+
+    expect(request()).toEqual({
+      _: "messages.readDiscussion",
+      peer: { _: "inputPeerUser", userId: Number(BOT_FORUM), accessHash: expect.anything() },
+      msgId: OPEN_TOPIC,
+      readMaxId: IN_BOT_TOPIC,
+    })
   })
 
   test("in a private chat is done too when the answer is a bool, with nothing to hand over", async () => {

@@ -2,7 +2,7 @@ import { Long } from "@mtcute/core"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { storeMessage } from "./ingest-messages"
 import { messageInput, messageRow } from "./mirror.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import {
   FILE_A,
   FILE_B,
@@ -23,7 +23,9 @@ beforeEach(async () => {
   fixture = syncFixture()
   seedSendChats(fixture, { mirrorForum: true })
   fixture.seed((mirror) => {
-    storeMessage(mirror, { now: START_MS, keepDisappearing: false }, messageInput({ chat: FORUM, id: 10 }))
+    const ingest = { now: START_MS, keepDisappearing: false }
+    storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 10 }))
+    storeMessage(mirror, ingest, messageInput({ chat: FORUM, id: 11, topic: OPEN_TOPIC }))
   })
   outcome = (await fixture.running()).outcome
   fixture.client.setUploadAnswer({ mime: "text/plain" })
@@ -107,6 +109,18 @@ describe("one file sent", () => {
     expect(row(FORUM, 60)).toMatchObject({ from_me: 1, topic: OPEN_TOPIC })
   })
 
+  test("as a reply that names no topic goes to the topic of the message it replies to", async () => {
+    answerFiles(fixture, { firstId: 60, forum: true, topic: OPEN_TOPIC })
+
+    await sendFiles(fixture, { chat: FORUM, files: files(FILE_A), reply_to: 11 })
+
+    expect(requestsOf(fixture, "messages.sendMedia")[0]?.request.replyTo).toEqual({
+      _: "inputReplyToMessage",
+      replyToMsgId: 11,
+      topMsgId: OPEN_TOPIC,
+    })
+  })
+
   test("in a topic without a reply is a post to the topic", async () => {
     answerFiles(fixture, { firstId: 60, forum: true, topic: OPEN_TOPIC })
 
@@ -116,6 +130,15 @@ describe("one file sent", () => {
       _: "inputReplyToMessage",
       replyToMsgId: OPEN_TOPIC,
       topMsgId: OPEN_TOPIC,
+    })
+  })
+
+  test("in a topic of a bot with threads goes to the bot with the topic header", async () => {
+    await sendFiles(fixture, { chat: BOT_FORUM, files: files(FILE_A), topic: OPEN_TOPIC })
+
+    expect(requestsOf(fixture, "messages.sendMedia")[0]?.request).toMatchObject({
+      peer: { _: "inputPeerUser", userId: Number(BOT_FORUM) },
+      replyTo: { _: "inputReplyToMessage", replyToMsgId: OPEN_TOPIC, topMsgId: OPEN_TOPIC },
     })
   })
 

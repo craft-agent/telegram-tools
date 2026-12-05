@@ -22,7 +22,7 @@ export const input = z.object({
     .positive()
     .optional()
     .describe(
-      `The forum topic to send to, an id from \`telegram_chat_read\` \`topics\`; the General topic is ${GENERAL_TOPIC}. Only for a chat with topics.`,
+      `The topic to send to, an id from \`telegram_chat_read\` \`topics\`; the General topic is ${GENERAL_TOPIC}, and where a chat with topics gets a send without one. Only for a chat with topics: a forum supergroup or a bot with threads.`,
     ),
   reply_to: z
     .number()

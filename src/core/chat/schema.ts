@@ -42,7 +42,7 @@ export const input = z.object({
   method: z
     .enum(METHODS)
     .describe(
-      "`list` finds chats; `view` reads the newest messages of one chat between two times, oldest first; `topics` lists the topics of a forum chat; `search` finds messages in the mirror by words; `around` reads the messages around one; `fetch` adds older history of a mirrored chat to the mirror.",
+      "`list` finds chats; `view` reads the newest messages of one chat between two times, oldest first; `topics` lists the topics of a chat with topics (a forum supergroup or a bot with threads); `search` finds messages in the mirror by words; `around` reads the messages around one; `fetch` adds older history of a mirrored chat to the mirror.",
     ),
   account: accountArgument,
   query: z
@@ -135,7 +135,7 @@ const chatEntry = z.object({
   last_activity_at: localTimeSchema
     .nullable()
     .describe("The latest message's time, in local time with offset; null when none is known."),
-  forum: z.literal(true).optional().describe("Set for a supergroup with topics."),
+  forum: z.literal(true).optional().describe("Set for a chat with topics: a supergroup, or a bot with threads."),
   archived: z.literal(true).optional(),
   left: z.literal(true).optional().describe("Set for a group or channel the user has left or been removed from."),
   can_send: z.literal(false).optional().describe("Set when the user is known not to be able to write here."),

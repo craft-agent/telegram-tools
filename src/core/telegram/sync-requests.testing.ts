@@ -21,6 +21,9 @@ import { START_MS, type SyncFixture } from "./sync.testing"
 /** A forum supergroup the mirror lists and does not keep. */
 export const FORUM = FAKE_MARKED.supergroup
 
+/** A bot whose private chat has topics, listed and not kept. */
+export const BOT_FORUM = FAKE_MARKED.bot
+
 /** A supergroup without topics, listed and not kept. */
 export const PLAIN = SUPERGROUP
 
@@ -34,9 +37,10 @@ const listed: ChatInput[] = [
   chatInput({ id: KEPT }),
   chatInput({ id: FORUM, kind: "supergroup", name: "Forum", username: null, forum: true }),
   chatInput({ id: PLAIN, kind: "supergroup", name: "Plain", username: null }),
+  chatInput({ id: BOT_FORUM, kind: "bot", name: "Example Bot", username: "example_bot", forum: true }),
 ]
 
-/** Lists a kept private chat, a forum supergroup and a plain supergroup, the way an earlier run left them. */
+/** Lists a kept private chat, a forum supergroup, a plain supergroup and a bot with topics, the way an earlier run left them. */
 export function seedListedChats(fixture: SyncFixture): void {
   fixture.seed((mirror) => {
     upsertChats(mirror, listed, START_MS)

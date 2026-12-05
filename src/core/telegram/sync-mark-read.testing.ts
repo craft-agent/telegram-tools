@@ -1,8 +1,9 @@
+import { setFollowed } from "./ingest-chats"
 import { storeMessage } from "./ingest-messages"
 import { chatRow, messageInput, rowsOf } from "./mirror.testing"
 import type { MarkReadResult } from "./service-requests"
 import { askWrite, seedActionChats } from "./sync-action.testing"
-import { FORUM, KEPT } from "./sync-requests.testing"
+import { BOT_FORUM, FORUM, KEPT } from "./sync-requests.testing"
 import { CLOSED_TOPIC, OPEN_TOPIC, STORED_IDS } from "./sync-send.testing"
 import { START_MS, type SyncFixture } from "./sync.testing"
 
@@ -18,11 +19,14 @@ export const IN_FORUM = { general: 40, open: 41, closed: 42 }
 /** The topic ids as the mirror keeps them: none for the General topic. */
 const TOPIC_OF: Record<number, number | null> = { 40: null, 41: OPEN_TOPIC, 42: CLOSED_TOPIC }
 
+/** The bot's message in its topic `OPEN_TOPIC`. */
+export const IN_BOT_TOPIC = 50
+
 /**
  * Lists the action tests' chats, and adds Alice's `NEWER` messages and the
  * user's `OWN_NEWEST` to `KEPT`, which then holds `STORED_IDS` and `NEWER`
- * unread, and the others' messages `IN_FORUM` to the forum supergroup, which the
- * mirror keeps.
+ * unread, the others' messages `IN_FORUM` to the forum supergroup, which the
+ * mirror keeps, and `IN_BOT_TOPIC` to the bot with threads, kept too.
  */
 export function seedMarkReadChats(fixture: SyncFixture): void {
   seedActionChats(fixture)
@@ -37,6 +41,12 @@ export function seedMarkReadChats(fixture: SyncFixture): void {
     for (const id of Object.values(IN_FORUM)) {
       storeMessage(mirror, ingest, messageInput({ chat: FORUM, id, topic: TOPIC_OF[id], ts: START_MS - 5_000 }))
     }
+    setFollowed(mirror, BOT_FORUM, true)
+    storeMessage(
+      mirror,
+      ingest,
+      messageInput({ chat: BOT_FORUM, id: IN_BOT_TOPIC, topic: OPEN_TOPIC, ts: START_MS - 5_000 }),
+    )
   })
 }
 

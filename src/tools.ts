@@ -11,6 +11,7 @@ import { telegramMessageSend } from "./core/message/send"
 import { telegramSyncAdd } from "./core/sync/add"
 import { telegramSyncRead } from "./core/sync/read"
 import { telegramSyncRemove } from "./core/sync/remove"
+import { telegramTopicCreate } from "./core/topic/create"
 import type { ToolSpec } from "./core"
 
 /** Every tool spec of the package; entry points register their tools from this list. */
@@ -23,6 +24,7 @@ export const ALL_TOOLS: ToolSpec[] = [
   telegramSyncAdd,
   telegramSyncRemove,
   telegramMessageSend,
+  telegramTopicCreate,
   telegramMessageEdit,
   telegramMessageDelete,
   telegramMessageReact,

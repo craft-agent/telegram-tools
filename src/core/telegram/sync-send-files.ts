@@ -11,7 +11,7 @@ import { parseSendFilesParams } from "./sync-request-params"
 import type { RequestQueue } from "./sync-request-queue"
 import { handOver, record, replyToOf, transmit, type SendContext, type SendRequest } from "./sync-send"
 import { withOutboxFiles } from "./sync-send-outbox"
-import { checkSendable, deliveredFileIds, type FileFacts } from "./sync-send-mirror"
+import { checkSendable, deliveredFileIds, withReplyTopic, type FileFacts } from "./sync-send-mirror"
 import { sentFilesOf, uncertainSend } from "./sync-send-outcome"
 import { readFullSent } from "./sync-send-record"
 import { documentOf, uploadFiles, uploadedDocumentOf, type UploadContext } from "./sync-send-upload"
@@ -133,7 +133,7 @@ async function sendFiles(
   // One for each file, generated once: the call is never repeated by the package, and a delivery mtcute repeats carries the same bytes.
   const randomIds = prepared.media.map(() => randomLong())
   const startedAt = ctx.settings.now()
-  const response = await transmit(ctx, signal, requestOf(params, prepared, randomIds))
+  const response = await transmit(ctx, signal, requestOf(withReplyTopic(ctx.mirror, params), prepared, randomIds))
   return response === undefined
     ? duplicateResult(ctx, params, prepared, startedAt)
     : acceptedResult(ctx, prepared, response, randomIds)

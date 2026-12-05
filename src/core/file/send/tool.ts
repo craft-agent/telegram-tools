@@ -83,7 +83,7 @@ export function createFileSend(limits: Partial<FileSendLimits> = {}) {
       "Keys, secrets, programs and installers are refused, and so is a file outside the allowed directories; archives (zip, tar, gzipped tar) are checked entry by entry and never unpacked.",
       "Give each file's `sha256` to be sure the file sent is the one the user approved; a different file is refused as stale.",
       `\`caption\` goes out exactly as written, never read as Markdown or HTML, surrounding blank space trimmed, at most ${CAPTION_MAX_UNITS} characters.`,
-      "`topic` names a forum topic (an id from `telegram_chat_read` `topics`); `reply_to` replies to a message of that chat by its id.",
+      "`topic` names a topic of a chat with topics (`forum` in `telegram_chat_read`: a forum supergroup or a bot with threads), an id from `telegram_chat_read` `topics`; without it the files go to the General topic, which the apps show for a bot as its new chat. `reply_to` replies to a message of that chat by its id, in that message's topic.",
       "Each file is copied and checked first, and nothing is sent unless every file passes. Every file goes as a file with its name, never as a photo or a video. Needs the sync service running. Sending only a text is `telegram_message_send`.",
       "A result means Telegram accepted the files, not that anyone has read them. `duplicate` means an earlier delivery of this same call had already gone out: the files were sent once, and they must not be sent again.",
       "A failure `uncertain` means the files may have gone out: check the chat in Telegram (the error lists the matching messages of the user's that the mirror saw) and never send them again without the user checking.",
