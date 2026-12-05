@@ -16,6 +16,7 @@ import {
   fakeMessage,
   fakeReactions,
   fakeReplyHeader,
+  fakeRichMessage,
   fakeSelf,
   fakeServiceMessage,
   fakeSupergroup,
@@ -25,7 +26,8 @@ import {
   messageOf,
   userPeer,
 } from "./fake-telegram.testing"
-import { messageInputOf } from "./from-mtcute"
+import { RICH_MESSAGE_MEDIA, messageInputOf } from "./from-mtcute"
+import { caption, cell, link, paragraph, row, table } from "./from-mtcute-rich.testing"
 import type { MessageInput } from "./mirror-input"
 
 const MS = 1000
@@ -94,6 +96,36 @@ describe("messageInputOf a text message", () => {
   test("writes an album's id as the decimal string of its long", () => {
     const groupedId = Long.fromString("-1234567890123456789")
     expect(inputOf(fakeMessage({ groupedId }), alice).grouped).toBe("-1234567890123456789")
+  })
+})
+
+describe("messageInputOf a rich message", () => {
+  const URL = "https://example.test/a"
+
+  test("reads a table as rows of cells, with its link as an entity over the link words", () => {
+    const linked: tl.RawPageTableCell = { _: "pageTableCell", text: link("here", URL) }
+    const blocks = [table([row(cell("name"), cell("site")), row(cell("a"), linked)])]
+    const input = inputOf(fakeRichMessage(blocks), alice)
+
+    expect(input.body).toBe("| name | site |\n| --- | --- |\n| a | here |")
+    expect(input.entities).toEqual([{ type: "text_link", offset: input.body!.indexOf("here"), length: 4, url: URL }])
+    expect(input.media).toBeNull()
+  })
+
+  test("names what the text leaves out as a rich message's media", () => {
+    const photo: tl.TypePageBlock = { _: "pageBlockPhoto", photoId: Long.fromNumber(5), caption: caption("diagram") }
+    const input = inputOf(fakeRichMessage([paragraph("see"), photo]), alice)
+
+    expect(input.body).toBe("see\n\n[Photo: diagram]")
+    expect(input.media).toEqual({ type: RICH_MESSAGE_MEDIA, what: "photo" })
+  })
+
+  test("has no body, entities or media without blocks", () => {
+    expect(inputOf(fakeRichMessage([]), alice)).toMatchObject({ body: null, entities: [], media: null })
+  })
+
+  test("leaves a plain text message as it was", () => {
+    expect(inputOf(fakeMessage(), alice)).toMatchObject({ body: "hello", media: null })
   })
 })
 

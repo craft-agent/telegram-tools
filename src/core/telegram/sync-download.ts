@@ -1,6 +1,7 @@
 import type { Message } from "@mtcute/core"
 import { ToolError } from "../errors"
-import { mediaOf, mediaTimerOf } from "./from-mtcute-media"
+import { contentOf } from "./from-mtcute"
+import { mediaTimerOf } from "./from-mtcute-media"
 import { markedId } from "./from-mtcute-parts"
 import { labelPaths } from "./labels"
 import type { Mirror } from "./mirror"
@@ -34,7 +35,7 @@ function fileOf(message: Message, id: number): MessageFile {
   if (!file) {
     throw new ToolError(
       "not_found",
-      `Message ${id} has no file to save; it carries ${mediaOf(message)?.type ?? "only text"}.`,
+      `Message ${id} has no file to save; it carries ${contentOf(message).media?.type ?? "only text"}.`,
     )
   }
   const { viewOnce, selfDestruct } = mediaTimerOf(message)

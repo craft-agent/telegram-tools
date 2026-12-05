@@ -21,6 +21,7 @@ export const MEDIA_KIND_WORDS: Readonly<Record<string, string>> = {
   todo: "Checklist",
   story: "Story",
   paid: "Paid media",
+  rich_message: "Rich message",
   unsupported: "Unsupported media",
 }
 
@@ -51,6 +52,7 @@ export const MEDIA_FACT_TRANSLATIONS: Translations = {
     Checklist: "チェックリスト",
     Story: "ストーリー",
     "Paid media": "有料メディア",
+    "Rich message": "リッチメッセージ",
     "Unsupported media": "未対応のメディア",
   },
 }

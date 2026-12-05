@@ -97,12 +97,16 @@ never loop live reads over many chats.
 - `from` and `from_id`: `from` is `me` for the user's own messages, else the
   sender's name, the chat name for a channel post, or `unknown`. `from_id` is
   the sender's id (absent for `me`).
-- `text`: message text or media caption.
+- `text`: message text or media caption. A bot's rich message (tables, task
+  lists, collapsible details, math) reads as Markdown-style text: a table as
+  `| a | b |` rows, a task list as `- [x]` and `- [ ]` lines.
 - `links`: text links within `text` whose destination the text does not show.
 - `media`: facts about attached media (`type`, `name`, `size`, `duration`,
   `mime`, etc.), never local file paths or Telegram file ids. Saving a file
   is `telegram_file_save` in the `files` toolset (see the `telegram-files`
-  skill).
+  skill). `rich_message` means parts of a rich message have no text: `what`
+  names their kinds, and `text` marks where each stood, such as
+  `[Photo: caption]`. They cannot be saved.
 - `reply_to`: quoted message id, chat (if across chats), quote excerpt, and
   initial replied text when known (cut text flagged with `text_cut`).
 - `forwarded_from`: original sender or chat id, name and original sent time.

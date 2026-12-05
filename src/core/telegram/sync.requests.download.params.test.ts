@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import { rmSync } from "node:fs"
 import { dirname } from "node:path"
+import { Long, type tl } from "@mtcute/core"
 import { fakeDiceMedia, fakePhotoMedia, fakePollMedia, fakeViewOncePhotoMedia } from "./fake-telegram-media.testing"
 import {
   FAKE_IDS,
@@ -8,10 +9,13 @@ import {
   channelPeer,
   fakeChannel,
   fakeMessage,
+  fakeRichMessage,
   fakeUser,
   messageOf,
   userPeer,
 } from "./fake-telegram.testing"
+import { RICH_MESSAGE_MEDIA } from "./from-mtcute"
+import { caption } from "./from-mtcute-rich.testing"
 import { upsertChats } from "./ingest-chats"
 import { chatInput } from "./mirror.testing"
 import { DOWNLOAD_MAX_BYTES } from "./service-requests"
@@ -108,6 +112,18 @@ describe("a message with nothing to save", () => {
       code: "not_found",
       message: "Message 2 has no file to save; it carries only text.",
     })
+  })
+
+  test("says a rich message whose photo cannot be saved carries a rich message", async () => {
+    const photo: tl.TypePageBlock = { _: "pageBlockPhoto", photoId: Long.fromNumber(5), caption: caption("") }
+    const { message, richMessage } = fakeRichMessage([photo])
+    fixture.client.setHistory(CHAT, mediaMessage(3, undefined, { message, richMessage }))
+
+    expect(await failureOf(download(fixture, 3, 1000))).toMatchObject({
+      code: "not_found",
+      message: `Message 3 has no file to save; it carries ${RICH_MESSAGE_MEDIA}.`,
+    })
+    expect(fixture.client.argsOf("downloadAsIterable")).toEqual([])
   })
 
   for (const [name, media, carries] of [
