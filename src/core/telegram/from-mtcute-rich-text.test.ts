@@ -9,8 +9,8 @@ function concat(...texts: tl.TypeRichText[]): tl.RawTextConcat {
 
 describe("richTextOf", () => {
   test("empty text is empty and plain text is itself", () => {
-    expect(richTextOf({ _: "textEmpty" })).toEqual({ text: "", entities: [], leftOut: [] })
-    expect(richTextOf(plain("a"))).toEqual({ text: "a", entities: [], leftOut: [] })
+    expect(richTextOf({ _: "textEmpty" })).toEqual({ text: "", entities: [], leftOut: [], buttons: [] })
+    expect(richTextOf(plain("a"))).toEqual({ text: "a", entities: [], leftOut: [], buttons: [] })
   })
 
   test("marks leave the text alone", () => {
@@ -18,7 +18,7 @@ describe("richTextOf", () => {
       _: "textBold",
       text: { _: "textItalic", text: { _: "textStrike", text: plain("kept") } },
     }
-    expect(richTextOf(marked)).toEqual({ text: "kept", entities: [], leftOut: [] })
+    expect(richTextOf(marked)).toEqual({ text: "kept", entities: [], leftOut: [], buttons: [] })
   })
 
   test("a phone number is only what is visible", () => {
@@ -39,6 +39,7 @@ describe("richTextOf", () => {
         { type: "text_mention", offset: 12, length: 3, user: "77" },
       ],
       leftOut: [],
+      buttons: [],
     })
   })
 
@@ -63,6 +64,7 @@ describe("richTextOf", () => {
       text: "write",
       entities: [{ type: "text_link", offset: 0, length: 5, url: "mailto:a@example.test" }],
       leftOut: [],
+      buttons: [],
     })
   })
 
@@ -88,6 +90,7 @@ describe("richTextOf", () => {
       text: "a\\|b c[Image]",
       entities: [{ type: "text_link", offset: 5, length: 1, url: "https://example.test/c" }],
       leftOut: ["image"],
+      buttons: [],
     })
   })
 
@@ -101,6 +104,7 @@ describe("richTextOf", () => {
       text: "[Button: Open]",
       entities: [],
       leftOut: ["button"],
+      buttons: [[{ label: "Open", type: pageButton("").type }]],
     })
     expect(richTextOf(button({ _: "textEmpty" })).text).toBe("[Button]")
   })
@@ -113,6 +117,6 @@ describe("richTextOf", () => {
 
   test("an unknown constructor is unsupported, not an error", () => {
     const unknown = { _: "textFutureThing", text: plain("x") } as unknown as tl.TypeRichText
-    expect(richTextOf(unknown)).toEqual({ text: "", entities: [], leftOut: ["unsupported"] })
+    expect(richTextOf(unknown)).toEqual({ text: "", entities: [], leftOut: ["unsupported"], buttons: [] })
   })
 })

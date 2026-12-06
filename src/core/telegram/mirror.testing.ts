@@ -72,6 +72,7 @@ export function messageInput(overrides: Partial<MessageInput> = {}): MessageInpu
     forward: null,
     grouped: null,
     reactions: null,
+    buttons: null,
     edited: null,
     ttl: null,
     viewOnce: false,

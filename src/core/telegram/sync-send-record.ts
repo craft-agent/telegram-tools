@@ -43,6 +43,7 @@ function shortInput(params: SendParams, sent: Extract<SentMessage, { form: "shor
     forward: null,
     grouped: null,
     reactions: null,
+    buttons: null,
     edited: null,
     ttl: sent.ttl,
     viewOnce: false,

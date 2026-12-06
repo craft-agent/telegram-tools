@@ -36,6 +36,7 @@ describe("richContentOf tables", () => {
       body: "| a\\|b<br>c go | z |\n| --- | --- |",
       entities: [{ type: "text_link", offset: 12, length: 2, url: "https://example.test/g" }],
       leftOut: [],
+      buttons: [],
     })
     expect(richContentOf(rich).body?.slice(12, 14)).toBe("go")
   })

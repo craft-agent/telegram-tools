@@ -119,6 +119,34 @@ export type ReactionInfo = {
   mine?: true
 }
 
+/** Every kind of inline button. */
+export const BUTTON_KINDS = [
+  "callback",
+  "callback_password",
+  "url",
+  "web_app",
+  "login",
+  "switch_inline",
+  "game",
+  "buy",
+  "user_profile",
+  "copy",
+  "disabled",
+  "unsupported",
+] as const
+
+/** What a button does when pressed, as the tools name it. */
+export type ButtonKind = (typeof BUTTON_KINDS)[number]
+
+/** One inline button: its row and column (both from 1), its label and kind; `url` only for kind `url`. */
+export type ButtonInfo = {
+  row: number
+  column: number
+  label: string
+  kind: ButtonKind
+  url?: string
+}
+
 /**
  * A message in full; an edit is the same message with `edited` set. Times are
  * Unix milliseconds, `ttl` and `selfDestruct` seconds.
@@ -145,6 +173,8 @@ export type MessageInput = {
   grouped: string | null
   /** `null`: not known in this input, so the stored ones stay. */
   reactions: ReactionInfo[] | null
+  /** `null`: not known in this input, so the stored ones stay; an empty list means none. */
+  buttons: ButtonInfo[] | null
   /** When this version was made, if it was edited. */
   edited: number | null
   /** The auto-delete period in seconds. */
@@ -252,6 +282,17 @@ function isReaction(value: unknown): boolean {
   )
 }
 
+function isButton(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isPositiveId(value.row) &&
+    isPositiveId(value.column) &&
+    isString(value.label) &&
+    BUTTON_KINDS.includes(value.kind as ButtonKind) &&
+    optional(value.url, isString)
+  )
+}
+
 /** Whether every field is safe to store as a message. */
 export function isMessageInput(value: unknown): value is MessageInput {
   return (
@@ -273,6 +314,7 @@ export function isMessageInput(value: unknown): value is MessageInput {
     nullable(value.forward, isForward) &&
     nullable(value.grouped, isString) &&
     nullable(value.reactions, (reactions) => Array.isArray(reactions) && reactions.every(isReaction)) &&
+    nullable(value.buttons, (buttons) => Array.isArray(buttons) && buttons.every(isButton)) &&
     nullable(value.edited, isCount) &&
     nullable(value.ttl, isCount) &&
     isBoolean(value.viewOnce) &&
