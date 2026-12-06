@@ -59,6 +59,7 @@ describe("messageInputOf a text message", () => {
       forward: null,
       grouped: null,
       reactions: null,
+      buttons: [],
       edited: null,
       ttl: null,
       viewOnce: false,
@@ -290,6 +291,28 @@ describe("messageInputOf reactions", () => {
   test("keeps unknown reactions apart from explicitly empty ones", () => {
     expect(inputOf(fakeMessage(), alice).reactions).toBeNull()
     expect(inputOf(fakeMessage({ reactions: fakeReactions() }), alice).reactions).toEqual([])
+  })
+
+  test("carries the inline buttons, none when there are none", () => {
+    expect(inputOf(fakeMessage(), alice).buttons).toEqual([])
+    const replyMarkup: tl.TypeReplyMarkup = {
+      _: "replyInlineMarkup",
+      rows: [
+        {
+          _: "keyboardInlineButtonRow",
+          buttons: [
+            {
+              _: "keyboardInlineButton",
+              text: "Go",
+              type: { _: "inlineButtonTypeCallback", data: new Uint8Array([1]) },
+            },
+          ],
+        },
+      ],
+    }
+    expect(inputOf(fakeMessage({ replyMarkup }), alice).buttons).toEqual([
+      { row: 1, column: 1, label: "Go", kind: "callback" },
+    ])
   })
 
   test("skips an unreadable reaction without losing a valid one", () => {

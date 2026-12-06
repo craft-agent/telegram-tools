@@ -21,6 +21,7 @@ import {
   senderOf,
   topicOf,
 } from "./from-mtcute-parts"
+import { buttonsOf } from "./from-mtcute-buttons"
 import { richOf } from "./from-mtcute-rich"
 import type { ChatInput, ChatKind, DeleteInput, MessageInput, ReadInput, TopicInput } from "./mirror-input"
 
@@ -140,6 +141,7 @@ export function messageInputOf(message: Message): MessageInput | null {
     forward: forwardOf(message),
     grouped: message.groupedId?.toString() ?? null,
     reactions: reactionsOf(message),
+    buttons: buttonsOf(message),
     edited: message.editDate?.getTime() ?? null,
     ttl: message.ttlPeriod,
     viewOnce,

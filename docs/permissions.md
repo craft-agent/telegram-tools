@@ -46,6 +46,18 @@ the tool's error. Claude Code, Codex, Grok Build and Antigravity draw their
 own prompt before the MCP server sees the call, so they may still ask about
 it; the server then refuses it.
 
+## Approval prompts shown in Telegram
+
+Hermes, Claude Code's Telegram channel and OpenClaw can ask for an approval in
+a Telegram chat with their bot, and take a tap or a typed `yes` or `/approve`
+from the person's account. That is the account these tools act for, so an
+agent that can send or press in that chat can approve its own calls. Keep the
+bot's chat, and each group where it asks, in `exclude_chats`: no tool then
+reads, sends or acts there, and a call naming it is refused before anyone is
+asked. Under Hermes the plugin adds the chats it can tell; see
+[The host's approval chats](settings.md#the-hosts-approval-chats) for what it
+adds and what you add yourself.
+
 ## Writes no one is there to approve
 
 A grant limits a job's writes to one tool, for at most 90 days. The person

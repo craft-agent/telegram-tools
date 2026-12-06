@@ -1,4 +1,4 @@
-import type { tl } from "@mtcute/core"
+import type { RpcCallOptions, tl } from "@mtcute/core"
 import type { ServiceCall } from "./service-server"
 import { actionFailureOf, type ActionRefusals } from "./sync-action-outcome"
 import { StorageFailure } from "./sync-ending"
@@ -58,18 +58,21 @@ export function inputChannelOf(peer: tl.TypeInputPeer): tl.RawInputChannel | und
  * Makes the one call of an action and resolves with Telegram's answer, or
  * with undefined when Telegram answers that the message is already as asked.
  * Any other failure throws what `actionFailureOf` decides (see `callOnce`).
+ * `extra` adds options to the call, such as a `timeout`; it never turns the
+ * retries or the flood sleep back on.
  */
 export function performAction<Request extends tl.RpcMethod>(
   ctx: ActionContext,
   signal: AbortSignal,
   refusals: ActionRefusals,
   request: Request,
+  extra: Pick<RpcCallOptions, "timeout"> = {},
 ): Promise<tl.RpcCallReturn[Request["_"]] | undefined> {
   return callOnce<tl.RpcCallReturn[Request["_"]] | undefined>(
     ctx,
     signal,
     refusals.words.name,
-    (options) => ctx.client.call(request, options),
+    (options) => ctx.client.call(request, { ...options, ...extra }),
     (error, trouble) => actionFailureOf(error, trouble, refusals),
   )
 }

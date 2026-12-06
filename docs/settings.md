@@ -130,6 +130,26 @@ approval. MCP clients (Claude Code, Codex, Grok Build and Antigravity) draw
 their own prompt before the server sees the call, so they may still ask about
 it by its id; the server then refuses it.
 
+### The host's approval chats
+
+A host that shows its approval prompts in Telegram takes a tap, or a typed
+`yes` or `/approve`, from the account these tools act for, so an agent that
+could reach that chat could approve its own calls. Keep every such chat in
+`exclude_chats`: the chat with the host's bot (the bot's id, the digits before
+`:` in its token, such as `"123456789"`) and every group where the bot asks.
+
+Under Hermes the plugin adds what it can tell on every call: the bot of the
+`TELEGRAM_BOT_TOKEN` it can see (reading only the digits before `:`), the bot a
+relay names, and the group the current turn speaks in, so that group cannot be
+read or written through the tools while Hermes talks there. It cannot see a
+token kept only in `config.yaml`, another profile's bot, or a group where a
+prompt waits from another turn; add those yourself. The command line the
+plugin starts never receives the token.
+
+Elsewhere, such as Claude Code's Telegram channel or OpenClaw, nothing is
+added for you: put the bot's chat, and each group where it asks, in that
+harness's `exclude_chats`.
+
 ## Accounts and the sync service
 
 The tools log in as a device of the user's own account through

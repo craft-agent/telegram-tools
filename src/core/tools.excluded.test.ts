@@ -31,6 +31,7 @@ const ARGUMENTS: Record<string, Record<string, unknown>> = {
   telegram_message_delete: { id: 1 },
   telegram_message_react: { id: 1, emoji: "👍" },
   telegram_message_pin: { id: 1 },
+  telegram_message_press: { id: 1, row: 1, column: 1, label: "Yes" },
   telegram_chat_mark_read: { up_to: 1 },
   telegram_sync_add: {},
   telegram_sync_remove: {},

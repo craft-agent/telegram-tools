@@ -5,7 +5,7 @@ import { labelPaths } from "../telegram/labels"
 import { HISTORY_LIMIT } from "../telegram/service-requests"
 import { CHANNEL, SUPERGROUP, USER } from "../telegram/mirror.testing"
 import { formatLocalTime } from "../time"
-import { at, createChatFixture, liveMessage, type ChatFixture, type ServiceCalls } from "./read.testing"
+import { at, BUTTONS, createChatFixture, liveMessage, type ChatFixture, type ServiceCalls } from "./read.testing"
 import type { MessageInput } from "../telegram/mirror-input"
 
 let t: ChatFixture
@@ -110,6 +110,13 @@ describe("chat read: live entries", () => {
       edited_at: formatLocalTime(at(2)),
       reactions: [{ emoji: "👍", count: 2 }],
     })
+  })
+
+  test("carry the inline buttons of a message that has them", async () => {
+    await serveHistory([liveMessage({ id: 2, buttons: BUTTONS }), liveMessage({ id: 1, buttons: null })])
+    const [bare, buttoned] = (await view()).messages ?? []
+    expect(buttoned?.buttons).toEqual(BUTTONS)
+    expect(bare).not.toHaveProperty("buttons")
   })
 
   test("a reply finds its text in the page, and a forward its name in the mirror", async () => {

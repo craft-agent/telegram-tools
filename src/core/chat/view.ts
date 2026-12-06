@@ -39,7 +39,7 @@ function viewPage(
   excluded: ReadonlySet<string>,
 ): ChatReadOutput {
   const header = chatEntry(chat)
-  const entries = messageEntries(mirror, page, now, excluded)
+  const entries = messageEntries(mirror, page, now, excluded, { buttons: true })
   const assemble = (shown: typeof entries): ChatReadOutput => ({
     chat: header,
     messages: [...shown].reverse(),

@@ -4,6 +4,10 @@ import { join } from "node:path"
 import { ToolError } from "../core"
 import { addGrant } from "../core/grant/store"
 import { readUsage } from "../core/grant/usage"
+import { createActionFixture, THEIR_ID } from "../core/message/action.testing"
+import { MESSAGE_PRESS_TOOL_ID } from "../core/message/constants"
+import { telegramMessagePress } from "../core/message/press"
+import { USER } from "../core/telegram/mirror.testing"
 import { BOUNDED_ID, GRANT_KEY, PERSON_ONLY_ID, PROFILE, READ_ID, boundedGrant, grantSpecs, tempDir } from "./testing"
 import type { PermissionEffect, V2Context, V2PermissionRequest, V2Tool } from "./types"
 import { createV2Setup } from "./v2"
@@ -152,6 +156,62 @@ describe("V2 grants while someone can be asked", () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toMatchObject({ action: PERSON_ONLY_ID, resources: ["north"], save: [] })
     expect(events).toEqual([`execute:${PERSON_ONLY_ID}`])
+  })
+})
+
+describe("V2 press", () => {
+  test("asks with nothing to save, even for a target an answer could otherwise keep", async () => {
+    const t = createActionFixture()
+    t.pressable()
+    const served = await t.servePress()
+    const asked: V2PermissionRequest[] = []
+    const tools = new Map<string, V2Tool>()
+    const ctx: V2Context = {
+      options: { state_dir: t.stateDir, tools: [MESSAGE_PRESS_TOOL_ID] },
+      session: { get: async () => ({ location: { directory: "/work/project" } }) },
+      permission: {
+        async assert(request) {
+          asked.push(request)
+        },
+      },
+      tool: { transform: async (callback) => callback({ add: (tool) => tools.set(tool.name, tool) }) },
+      skill: { transform: async () => {} },
+    }
+    await createV2Setup([telegramMessagePress], { profile: PROFILE })(ctx)
+    const input = { chat: USER, id: THEIR_ID, row: 1, column: 1, label: "Yes" }
+    try {
+      await tools
+        .get(MESSAGE_PRESS_TOOL_ID)!
+        .execute(input, { sessionID: "ses_1", signal: new AbortController().signal })
+    } finally {
+      await t.stopServices()
+      t.close()
+    }
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toMatchObject({
+      action: MESSAGE_PRESS_TOOL_ID,
+      resources: [`default/${USER}/${THEIR_ID}`],
+      save: [],
+    })
+    expect(served).toHaveLength(1)
+  })
+
+  test("is turned from an allow into an ask by the evaluate hook", async () => {
+    const hooks: Evaluate[] = []
+    const ctx: V2Context = {
+      options: { tools: [MESSAGE_PRESS_TOOL_ID] },
+      session: { get: async () => ({ location: { directory: "/work/project" } }) },
+      permission: {
+        async assert() {},
+        hook: (_name: "evaluate", fn: Evaluate) => void hooks.push(fn),
+      },
+      tool: { transform: async () => {} },
+      skill: { transform: async () => {} },
+    }
+    await createV2Setup([telegramMessagePress], { profile: PROFILE })(ctx)
+    const event = { action: MESSAGE_PRESS_TOOL_ID, effect: "allow" as PermissionEffect }
+    for (const hook of hooks) await hook(event)
+    expect(event.effect).toBe("ask")
   })
 })
 

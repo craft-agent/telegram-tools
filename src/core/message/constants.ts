@@ -30,11 +30,14 @@ export const MESSAGE_REACT_TOOL_ID = "telegram_message_react"
 /** The ID of the tool that pins or unpins a message. */
 export const MESSAGE_PIN_TOOL_ID = "telegram_message_pin"
 
+/** The ID of the tool that presses one callback button of a bot's message. */
+export const MESSAGE_PRESS_TOOL_ID = "telegram_message_press"
+
 /** The ID of the tool that marks a chat, or one forum topic, read up to a message. */
 export const CHAT_MARK_READ_TOOL_ID = "telegram_chat_mark_read"
 
 /**
- * How long one edit, delete, reaction, pin or read mark may take, in milliseconds. The
+ * How long one edit, delete, reaction, pin, button press or read mark may take, in milliseconds. The
  * service runs actions in the queue the sends share, so one can wait behind a
  * send before its own call to Telegram begins.
  */

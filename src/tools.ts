@@ -6,6 +6,7 @@ import { telegramMessageDelete } from "./core/message/delete"
 import { telegramMessageEdit } from "./core/message/edit"
 import { telegramChatMarkRead } from "./core/message/mark-read"
 import { telegramMessagePin } from "./core/message/pin"
+import { telegramMessagePress } from "./core/message/press"
 import { telegramMessageReact } from "./core/message/react"
 import { telegramMessageSend } from "./core/message/send"
 import { telegramSyncAdd } from "./core/sync/add"
@@ -29,5 +30,6 @@ export const ALL_TOOLS: ToolSpec[] = [
   telegramMessageDelete,
   telegramMessageReact,
   telegramMessagePin,
+  telegramMessagePress,
   telegramChatMarkRead,
 ]

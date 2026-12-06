@@ -136,6 +136,28 @@ describe("openMirrorForWrite", () => {
     tracked(openMirrorForRead(path))
   })
 
+  test("migrates a mirror of version 3 to the current one, its messages intact and without buttons", () => {
+    const raw = new DatabaseSync(path)
+    for (const migration of MIGRATIONS.slice(0, 3)) raw.exec(migration)
+    raw.exec("INSERT INTO chats (id, kind, followed, updated) VALUES ('1', 'user', 1, 0)")
+    raw.exec("INSERT INTO messages (chat, id, ts, body, received) VALUES ('1', 7, 5, 'kept text', 5)")
+    raw.exec("PRAGMA user_version = 3")
+    raw.close()
+    const mirror = tracked(openMirrorForWrite(path))
+    expect(version(mirror)).toBe(MIRROR_VERSION)
+    expect(rowsOf(mirror, "SELECT id, ts, body, received, buttons FROM messages")).toEqual([
+      { id: 7, ts: 5, body: "kept text", received: 5, buttons: null },
+    ])
+    tracked(openMirrorForRead(path))
+  })
+
+  test("creates the buttons column of a fresh mirror", () => {
+    const mirror = tracked(openMirrorForWrite(path))
+    expect(columnOf(mirror, "SELECT name FROM pragma_table_info('messages') WHERE name = 'buttons'")).toEqual([
+      "buttons",
+    ])
+  })
+
   test("refuses a mirror of a newer version and leaves it untouched", () => {
     writeNewerMirror()
     const before = statSync(path).size

@@ -6,6 +6,11 @@ import { z } from "zod"
 import { defineTool, grantTools, type Grant, type ToolSpec } from "../core"
 import { addGrant, type GrantStoreOptions } from "../core/grant/store"
 import { readUsage } from "../core/grant/usage"
+import type { ServiceCalls } from "../core/chat/read.testing"
+import { createActionFixture, THEIR_ID, type ActionFixture } from "../core/message/action.testing"
+import { MESSAGE_PRESS_TOOL_ID } from "../core/message/constants"
+import { telegramMessagePress } from "../core/message/press"
+import { USER } from "../core/telegram/mirror.testing"
 import { EXIT_FAILED, EXIT_OK, EXIT_USAGE } from "./cli"
 import { cli as runCli, json, READ_ID, type Run } from "./testing"
 
@@ -199,6 +204,58 @@ describe("target and person_only", () => {
     const document = json(await cli(target(unattended(), CREATE), GRANT_ARGS))
     expect(Object.keys(document)).toEqual(["refused"])
     expect(document.refused.details.reason).toBe("unattended")
+  })
+})
+
+describe("the press tool", () => {
+  const PRESS = MESSAGE_PRESS_TOOL_ID
+  const PRESS_ARGS = JSON.stringify({ chat: USER, id: THEIR_ID, row: 1, column: 1, label: "Yes" })
+  let t: ActionFixture
+  let served: ServiceCalls
+
+  beforeEach(async () => {
+    t = createActionFixture()
+    t.pressable()
+    served = await t.servePress()
+  })
+
+  afterEach(async () => {
+    await t.stopServices()
+    t.close()
+  })
+
+  const press = (argv: string[], extra: string[] = []) =>
+    runCli([...argv, PRESS, "--cwd", "/x", "--state-dir", t.stateDir, ...extra], PRESS_ARGS, {
+      specs: [telegramMessagePress],
+      env: { DEMO_GRANT_KEY: KEY_TEXT },
+    })
+
+  test("target marks it person_only with the place it would press", async () => {
+    const document = json(await press(["target"]))
+    expect(document).toMatchObject({ person_only: true, resources: [`default/${USER}/${THEIR_ID}`] })
+    expect(document.description).toBeDefined()
+  })
+
+  test("run while unattended is refused as person_only, and nothing reaches the service", async () => {
+    const result = await press(["run"], ["--tools", PRESS, ...unattended()])
+    expect(result.code).toBe(EXIT_FAILED)
+    expect(error(result)).toMatchObject({ code: "forbidden", details: { reason: "person_only", tool: PRESS } })
+    expect(served).toHaveLength(0)
+  })
+
+  test("target while unattended answers a refusal alone, with no mark", async () => {
+    const document = json(await press(["target"], unattended()))
+    expect(Object.keys(document)).toEqual(["refused"])
+    expect(document.refused.details.reason).toBe("person_only")
+  })
+
+  test("target for an excluded chat answers the refusal as not_found, with no prompt data", async () => {
+    const result = await press(["target"], ["--exclude-chats", USER])
+    expect(result.code).toBe(EXIT_OK)
+    const document = json(result)
+    expect(Object.keys(document)).toEqual(["refused"])
+    expect(document.refused).toMatchObject({ code: "not_found" })
+    expect(served).toHaveLength(0)
   })
 })
 

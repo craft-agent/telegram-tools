@@ -92,19 +92,20 @@ class GrantCallsTest(FakeCliCase):
 
 
 class PersonOnlyTest(FakeCliCase):
-    def test_each_grant_creation_gets_its_own_single_use_rule_key(self) -> None:
-        tool_id = "demo_grant_create"
-        self.reply("list", stdout=json.dumps([tool_entry(tool_id, "grants", "administrative")]))
-        self.reply(f"target {tool_id}", stdout=json.dumps({"resources": ["target/one"], "person_only": True}))
-        hook = self.register().hooks[0][1]
-        first = hook(tool_name=tool_id, args={})
-        second = hook(tool_name=tool_id, args={})
-        prefix = re.escape(approval.rule_key(tool_id, ["target/one"]))
-        for decision in (first, second):
-            self.assertEqual(decision["action"], "approve")
-            self.assertRegex(decision["rule_key"], rf"^{prefix}:once-[0-9a-f]{{32}}$")
-        self.assertNotEqual(first["rule_key"], second["rule_key"])
-        self.assertEqual(first["message"], second["message"])
+    def test_each_grant_creation_and_each_press_gets_its_own_single_use_rule_key(self) -> None:
+        for tool_id, toolset in (("demo_grant_create", "grants"), ("demo_message_press", "actions")):
+            with self.subTest(tool_id=tool_id):
+                self.reply("list", stdout=json.dumps([tool_entry(tool_id, toolset, "administrative")]))
+                self.reply(f"target {tool_id}", stdout=json.dumps({"resources": ["target/one"], "person_only": True}))
+                hook = self.register().hooks[0][1]
+                first = hook(tool_name=tool_id, args={})
+                second = hook(tool_name=tool_id, args={})
+                prefix = re.escape(approval.rule_key(tool_id, ["target/one"]))
+                for decision in (first, second):
+                    self.assertEqual(decision["action"], "approve")
+                    self.assertRegex(decision["rule_key"], rf"^{prefix}:once-[0-9a-f]{{32}}$")
+                self.assertNotEqual(first["rule_key"], second["rule_key"])
+                self.assertEqual(first["message"], second["message"])
 
     def test_without_person_only_true_named_resources_keep_the_stable_rule(self) -> None:
         for fields in ({}, {"person_only": False}, {"person_only": "true"}, {"person_only": 1}):

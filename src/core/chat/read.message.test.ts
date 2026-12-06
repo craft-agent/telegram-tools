@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { CHANNEL, GROUP, OTHER_USER, SUPERGROUP, USER } from "../telegram/mirror.testing"
 import { formatLocalTime } from "../time"
-import { at, createChatFixture, type ChatFixture } from "./read.testing"
+import { at, BUTTONS, createChatFixture, type ChatFixture } from "./read.testing"
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
 
@@ -207,6 +207,14 @@ describe("chat read: what a message carries", () => {
       { emoji: "custom:55", count: 1 },
     ])
     expect(second).not.toHaveProperty("reactions")
+  })
+
+  test("inline buttons are returned by row and column, and a message without any has none", async () => {
+    t.store({ id: 1, buttons: BUTTONS }, { id: 2, buttons: [] }, { id: 3 })
+    const [first, second, third] = await t.messages(USER)
+    expect(first?.buttons).toEqual(BUTTONS)
+    expect(second).not.toHaveProperty("buttons")
+    expect(third).not.toHaveProperty("buttons")
   })
 
   test("a service message carries its event, and no text of its own", async () => {

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .context import PluginContext
+from .host_chats import with_host_chats
 from .listing import READ_CLASS, ToolInfo
 from . import card, project
 from .runtime import Runtime, agent_cwd
@@ -184,7 +185,8 @@ def resolve_target(
 
     ``language`` is the plugin's ``language`` setting and ``harness_language`` reads Hermes' display language
     per call; neither may fail the run, and ``target`` picks among them. ``option_flags`` are the package's
-    own tool options as ``run`` gets them, so ``target`` resolves the call as ``run`` will.
+    own tool options as ``run`` gets them, so ``target`` resolves the call as ``run`` will;
+    the chats where Hermes asks its own questions are added to them per call, as ``run`` adds them.
     """
     try:
         result = runtime.run(
@@ -194,7 +196,7 @@ def resolve_target(
                 "--cwd",
                 agent_cwd(),
                 *language_flags(language, _known(harness_language)),
-                *(option_flags or []),
+                *with_host_chats(option_flags or []),
             ],
             stdin=json.dumps(run_arguments(args)),
             timeout=TARGET_TIMEOUT_SECONDS,

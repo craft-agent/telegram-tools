@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { GROUP, OTHER_USER, SUPERGROUP, USER } from "../telegram/mirror.testing"
 import { formatLocalTime } from "../time"
-import { at, createChatFixture, outgoing, type ChatFixture } from "./read.testing"
+import { at, BUTTONS, createChatFixture, outgoing, type ChatFixture } from "./read.testing"
 import { SEARCH_SCOPE } from "./search"
 
 let t: ChatFixture
@@ -35,6 +35,13 @@ describe("chat read: search", () => {
     expect(await hits("notes")).toEqual([`${USER}:3`, `${USER}:2`, `${USER}:1`])
     expect(await hits("notes tuesday meeting")).toEqual([`${USER}:1`])
     expect(await hits("notes  notes\tmeeting")).toEqual([`${USER}:3`, `${USER}:1`])
+  })
+
+  test("a hit does not carry its inline buttons", async () => {
+    t.store({ id: 1, body: "pick one", buttons: BUTTONS })
+    const [hit] = (await search("pick")).messages ?? []
+    expect(hit).toMatchObject({ id: 1, text: "pick one" })
+    expect(hit).not.toHaveProperty("buttons")
   })
 
   test("a word matches inside a longer word", async () => {

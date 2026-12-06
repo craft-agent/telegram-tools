@@ -33,13 +33,13 @@ const CAPTION_JOINER = " — "
 /** A caption's text and its credit, on one line; its entities are dropped. */
 function captionOf(caption: tl.TypePageCaption): RichText {
   const joined = joinNonEmpty([richTextOf(caption.text), richTextOf(caption.credit)], CAPTION_JOINER)
-  return plainText(joined.text, joined.leftOut)
+  return plainText(joined.text, joined.leftOut, joined.buttons)
 }
 
 /** `[Label: a — b]` for a kind left out; the details that are empty are dropped. */
 function placeholder(kind: string, label: string, ...details: RichText[]): RichText {
   const detail = joinNonEmpty(details, CAPTION_JOINER)
-  return plainText(placeholderText(label, detail.text), mergeKinds([[kind], detail.leftOut]))
+  return plainText(placeholderText(label, detail.text), mergeKinds([[kind], detail.leftOut]), detail.buttons)
 }
 
 function channelTitleOf(channel: tl.TypeChat): string {
@@ -47,9 +47,17 @@ function channelTitleOf(channel: tl.TypeChat): string {
 }
 
 function buttonRowOf(block: tl.RawPageBlockButtonRow): RichText {
-  const labels = block.buttons.map((button) => richTextOf(button.text)).filter((label) => label.text !== "")
-  const joined = joinNonEmpty(labels, ", ")
-  return plainText(placeholderText("Buttons", joined.text), mergeKinds([[BUTTON_KIND], joined.leftOut]))
+  const all = block.buttons.map((button) => richTextOf(button.text))
+  const joined = joinNonEmpty(
+    all.filter((label) => label.text !== ""),
+    ", ",
+  )
+  const row = block.buttons.map((button, index) => ({ label: all[index]?.text ?? "", type: button.type }))
+  return plainText(
+    placeholderText("Buttons", joined.text),
+    mergeKinds([[BUTTON_KIND], joined.leftOut]),
+    row.length > 0 ? [row] : [],
+  )
 }
 
 /**

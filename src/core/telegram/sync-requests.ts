@@ -38,6 +38,7 @@ import { editRequest } from "./sync-edit"
 import { markReadRequest } from "./sync-mark-read"
 import { createTopicRequest } from "./sync-create-topic"
 import { pinRequest } from "./sync-pin"
+import { pressRequest } from "./sync-press"
 import { reactRequest } from "./sync-react"
 import { sendRequest } from "./sync-send"
 import { sendFilesRequest } from "./sync-send-files"
@@ -325,7 +326,8 @@ async function fetchRequest(
  * `pin` pins or unpins a message, and `mark_read` marks a chat or a forum
  * topic read up to a message and records the chat's read mark, and
  * `create_topic` creates a forum topic and records its opening service
- * message, on that same queue.
+ * message, and `press` takes a message again from Telegram, records it, and
+ * presses one of its callback buttons, on that same queue.
  */
 export function syncRequestHandlers(ctx: SyncRequestsContext): Record<string, ServiceHandler> {
   const fetches = new RequestQueue()
@@ -347,5 +349,6 @@ export function syncRequestHandlers(ctx: SyncRequestsContext): Record<string, Se
     [SERVICE_REQUESTS.pin]: (params, call) => pinRequest(callContext(ctx, call), sends, params, call),
     [SERVICE_REQUESTS.markRead]: (params, call) => markReadRequest(callContext(ctx, call), sends, params, call),
     [SERVICE_REQUESTS.createTopic]: (params, call) => createTopicRequest(callContext(ctx, call), sends, params, call),
+    [SERVICE_REQUESTS.press]: (params, call) => pressRequest(callContext(ctx, call), sends, params, call),
   }
 }

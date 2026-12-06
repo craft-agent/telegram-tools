@@ -13,7 +13,7 @@ export type FakeSend<Request = tl.messages.RawSendMessageRequest> = { request: R
 export type FakeFileRequest =
   tl.messages.RawUploadMediaRequest | tl.messages.RawSendMediaRequest | tl.messages.RawSendMultiMediaRequest
 
-/** The calls an action makes: an edit, a delete, a reaction or a pin of one message, or a read mark of a chat or a topic. */
+/** The calls an action makes: an edit, a delete, a reaction, a pin or a press of one message, or a read mark of a chat or a topic. */
 export type FakeActionRequest =
   | tl.messages.RawEditMessageRequest
   | tl.messages.RawDeleteMessagesRequest
@@ -23,12 +23,14 @@ export type FakeActionRequest =
   | tl.messages.RawReadHistoryRequest
   | tl.channels.RawReadHistoryRequest
   | tl.messages.RawReadDiscussionRequest
+  | tl.messages.RawGetBotCallbackAnswerRequest
 
 /** What `call` answers with: a response, an error it throws, or nothing until the call is aborted (the abort reason is thrown). */
 export type FakeCallAnswer = tl.TypeUpdates | Error | "hang"
 
-/** What `call` answers an action with: the updates of an edit, a reaction or a pin, the count of a delete or a read mark, a bool, an error it throws, or nothing until the call is aborted. */
-export type FakeActionAnswer = tl.TypeUpdates | tl.messages.TypeAffectedMessages | boolean | Error | "hang"
+/** What `call` answers an action with: the updates of an edit, a reaction or a pin, the count of a delete or a read mark, the bot's answer to a press, a bool, an error it throws, or nothing until the call is aborted. */
+export type FakeActionAnswer =
+  tl.TypeUpdates | tl.messages.TypeAffectedMessages | tl.messages.TypeBotCallbackAnswer | boolean | Error | "hang"
 
 /** How `call` answers an action: one answer for every call, or one worked out from the request. */
 export type FakeActionScript =
@@ -64,7 +66,7 @@ export type FakeSendMethods = {
     request:
       tl.messages.RawSendMessageRequest | tl.messages.RawCreateForumTopicRequest | FakeFileRequest | FakeActionRequest,
     options?: RpcCallOptions,
-  ): Promise<tl.TypeUpdates | tl.messages.TypeAffectedMessages | boolean>
+  ): Promise<tl.TypeUpdates | tl.messages.TypeAffectedMessages | tl.messages.TypeBotCallbackAnswer | boolean>
   handleClientUpdate(update: tl.TypeUpdates, noDispatch?: boolean): void
 }
 
@@ -107,6 +109,7 @@ export function fakeSendMethods(record: (method: FakeMethod, arg?: unknown) => v
       case "messages.readHistory":
       case "channels.readHistory":
       case "messages.readDiscussion":
+      case "messages.getBotCallbackAnswer":
         return typeof actionScript === "function" ? actionScript({ request, options }) : actionScript
       default:
         return fileScript({ request, options })
@@ -128,7 +131,7 @@ export function fakeSendMethods(record: (method: FakeMethod, arg?: unknown) => v
       const answer = await answerOf(request, options)
       if (answer === "hang") await untilAborted(options.abortSignal)
       if (answer instanceof Error) throw answer
-      return answer as tl.TypeUpdates | tl.messages.TypeAffectedMessages | boolean
+      return answer as tl.TypeUpdates | tl.messages.TypeAffectedMessages | tl.messages.TypeBotCallbackAnswer | boolean
     },
     handleClientUpdate(update, noDispatch) {
       record("handleClientUpdate", update)

@@ -773,7 +773,26 @@ and every entry point checks them the same way.
   stood, such as `[Photo: caption]`, and the message's `media` is
   `rich_message` with `what` naming the kinds left out, so an empty message
   never stands for content the tools could not read. As with other media,
-  no coordinates and no file ids are kept.
+  no coordinates and no file ids are kept. Its buttons are also kept as
+  buttons, below.
+- **A message's inline buttons are kept as its current state.** A bot asks
+  its question with buttons as often as with words, so a reader that saw only
+  the text could not tell what the bot offers, nor that it expects a press.
+  Each button is kept with its row and column (both from 1), its label and
+  its kind: `callback`, `callback_password` (a callback that asks for the
+  account's two-step password), `url` (with its link), `web_app`, `login`,
+  `switch_inline`, `game`, `buy`, `user_profile`, `copy`, `disabled`, or
+  `unsupported` for a kind this code does not know. A rich message's buttons
+  come first, in the order its text reads them (an inline button in the text
+  is a row of its own), then the keyboard attached to the message. A
+  callback's data is opaque to a reader and is never kept, nor a web app's
+  or a login's link, which can carry a token. A reply keyboard, the one shown
+  under the input field, is not a message's button and is not kept. Bots
+  change their buttons with an edit that need not change the text or move
+  the edit time, so the buttons are replaced by every copy of the message
+  that is not older than the stored one, as reactions are, and are not kept
+  in earlier versions. `view` and `around` return them; `list` and `search`
+  leave them out, so a page of many chats is not filled with menus.
 - **Disappearing and view-once messages leave when they expire.** They leave
   the mirror with their files by default, as their sender meant and the API
   terms §1.4 require. With the `keep_disappearing` boolean option on they are
@@ -829,6 +848,20 @@ that shares the account.
 - **A malformed setting stops the tools that read chats.** An entry that is
   not a chat id fails those tools with `invalid_argument` naming the setting,
   never its value, rather than leaving a chat open by mistake.
+- **The chats where the host asks its own questions are excluded too.** A
+  host can show its approval prompts in Telegram, in a chat with its own bot
+  or in a group where the bot talks, and take a tap or a typed `yes` or
+  `/approve` from the account these tools act for. An agent that could read,
+  answer or press there could approve its own calls, so those chats are out
+  of every tool, as an excluded chat is. Where an entry point can tell them,
+  it adds them to `exclude_chats` itself: the Hermes plugin adds the chat of
+  the bot whose token it can see (the digits before `:`, never the secret
+  after them, and never the token itself, which no tool or child process
+  receives), the bot a relay names, and the group the current turn speaks
+  in. Where it cannot, such as a token kept only in a configuration file,
+  another profile's bot, or a host that shows prompts through a bot of its
+  own, [`permissions.md`](permissions.md) tells the person to add those
+  chats to `exclude_chats`.
 - **The setting is per harness, so it is set where the harness reads it**:
   its plugin option or setting, not the shared environment variable, when
   only one harness should leave the chat out. An MCP client draws its own
@@ -1011,6 +1044,36 @@ that shares the account.
 - **Marking read goes up to the message the call names**, never further and
   never back: the model marks read what it read, and a message that arrived
   since stays unread. A topic is marked on its own.
+- **A press is asked about every time, by a person, and acts on the button
+  as it is now.** Pressing a bot's button can mean anything the bot decides,
+  from picking a menu entry to confirming an order, and the same place can
+  hold a different question the next time, so no answer and no grant covers
+  a later press: the tool is `administrative` and marked person-only, so it
+  is refused while `unattended` is on, no grant covers it, the OpenCode
+  plugin saves no answer, the Hermes plugin keys each call on its own, and
+  the MCP server asks through its form where the client offers one. A call
+  names the button by its message, row and column, with the label the
+  caller read, and carries the edit time of the message the tool checked it
+  against. Right before it presses, the service takes the message again
+  from Telegram and reads its buttons as a read does; a message edited since,
+  a button that is gone, or one whose label is no longer the one named is
+  `stale`, and nothing is sent, since a bot edits its buttons and its
+  question, and a press must never answer another one. What a callback's
+  data means is the bot's to decide, so the press binds what the person saw:
+  the message's version, the button's place, label and kind. Where the host
+  asks nothing before a write, such as an MCP client without form
+  elicitation that runs writes unasked, nothing asks; the docs say to turn
+  the tool on only where the host asks.
+  Only a `callback` is pressed: every other kind, `callback_password`
+  included (it asks for the account's two-step password), is refused with
+  its kind named. The press is one `messages.getBotCallbackAnswer` in the
+  actions' queue, with retries and flood sleeps off; it returns what the bot
+  answered (a notice, an alert, or a link, which the tool never opens). The
+  bot's answer is the bot's words, data like any message. A press has no
+  `already`: a bot that did not answer in time (`BOT_RESPONSE_TIMEOUT`) may
+  have acted on it, so that is `uncertain`, and so is everything the action
+  rules above leave open. The service records nothing for a press but the
+  message it took again; what the bot changes arrives as updates.
 - **The service records its actions in the mirror**, as it does its sends: an
   edit keeps the earlier version, a delete removes the message as a delete for
   everyone does, a reaction replaces the user's own, and a read moves the
@@ -1056,6 +1119,11 @@ The facts this package's tools add beside the shared `Size`
   `Yes` when a pin in a private chat also pins for the other person.
 - **`Up to`** is the message a mark-read call reaches, as `message {id}`. It
   says no count of what becomes read, since that grows while the service syncs.
+- **`Button`** is the button a press names, by its label as the mirror has it
+  (never the caller's), and **`Place`** where it stands, as
+  `row {row}, column {column}`; the headline quotes the label too. A press
+  pins the message's buttons as the mirror has them, so a button that changed
+  after the prompt stops the call as `stale`.
 
 A save pins when the message was last edited, since an edit can replace a file
 and keep its name and size. A file send pins each file's hash by its real path,

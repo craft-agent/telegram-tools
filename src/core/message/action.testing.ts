@@ -2,13 +2,14 @@ import type { z } from "zod"
 import { outgoing, type ServiceCalls } from "../chat/read.testing"
 import type { ToolError } from "../errors"
 import { createSyncFixture, type SyncFixture } from "../sync/sync.testing"
-import type { MessageInput } from "../telegram/mirror-input"
+import type { ButtonInfo, MessageInput } from "../telegram/mirror-input"
 import { USER } from "../telegram/mirror.testing"
-import type { deleteOutput, editOutput, markReadOutput, pinOutput, reactOutput } from "./action-schema"
+import type { deleteOutput, editOutput, markReadOutput, pinOutput, pressOutput, reactOutput } from "./action-schema"
 import { telegramMessageDelete } from "./delete"
 import { telegramMessageEdit } from "./edit"
 import { telegramChatMarkRead } from "./mark-read"
 import { telegramMessagePin } from "./pin"
+import { telegramMessagePress } from "./press"
 import { telegramMessageReact } from "./react"
 
 /** The id of the user's own message that `own` stores in `USER`'s chat. */
@@ -31,6 +32,17 @@ export const REACTED = { id: THEIR_ID, emoji: THUMBS_UP }
 
 /** What a pin test serves when it asks for nothing else: the message is pinned. */
 export const PINNED = { id: THEIR_ID, pinned: true }
+
+/** The buttons `pressable` stores: a callback, a link, a callback that asks for the password, and a callback with no label. */
+export const BUTTONS: ButtonInfo[] = [
+  { row: 1, column: 1, label: "Yes", kind: "callback" },
+  { row: 1, column: 2, label: "Site", kind: "url", url: "https://example.test/go" },
+  { row: 2, column: 1, label: "Pay", kind: "callback_password" },
+  { row: 2, column: 2, label: "", kind: "callback" },
+]
+
+/** What a press test serves when it asks for nothing else: the bot answered the first button with a notice. */
+export const PRESSED = { id: THEIR_ID, row: 1, column: 1, label: "Yes", message: "Noted" }
 
 /** What a read mark test serves when it asks for nothing else: the chat is read up to Alice's message. */
 export const MARKED_READ = { chat: USER, up_to: THEIR_ID }
@@ -65,6 +77,14 @@ export type ActionFixture = SyncFixture & {
   pinFails(args?: Record<string, unknown>): Promise<ToolError>
   /** Serves the label's socket with a `pin` handler, which pins the message unless `answer` says otherwise. */
   servePin(answer?: (params: unknown) => unknown): Promise<ServiceCalls>
+  /** Follows `USER`'s chat and stores Alice's message `THEIR_ID` in it with `BUTTONS`, each field overridden by `overrides`. */
+  pressable(overrides?: Partial<MessageInput>): void
+  /** Calls `telegram_message_press` for the first button of `THEIR_ID` in `USER`'s chat, each argument overridden by `args`. */
+  press(args?: Record<string, unknown>): Promise<z.output<typeof pressOutput>>
+  /** The error a press throws. */
+  pressFails(args?: Record<string, unknown>): Promise<ToolError>
+  /** Serves the label's socket with a `press` handler, which answers with `PRESSED` unless `answer` says otherwise. */
+  servePress(answer?: (params: unknown) => unknown): Promise<ServiceCalls>
   /** Calls `telegram_chat_mark_read` for `THEIR_ID` in `USER`'s chat, each argument overridden by `args` (`up_to` for the message). */
   markRead(args?: Record<string, unknown>): Promise<z.output<typeof markReadOutput>>
   /** The error a read mark throws. */
@@ -78,6 +98,7 @@ export function createActionFixture(): ActionFixture {
   const t = createSyncFixture()
   const target = { chat: USER, id: OWN_ID }
   const theirTarget = { chat: USER, id: THEIR_ID }
+  const pressTarget = { ...theirTarget, row: 1, column: 1, label: "Yes" }
   return Object.assign(t, {
     own(overrides: Partial<MessageInput> = {}) {
       t.follow()
@@ -102,6 +123,13 @@ export function createActionFixture(): ActionFixture {
     pin: (args: Record<string, unknown> = {}) => t.run(telegramMessagePin, { ...theirTarget, ...args }),
     pinFails: (args: Record<string, unknown> = {}) => t.fail(telegramMessagePin, { ...theirTarget, ...args }),
     servePin: (answer: (params: unknown) => unknown = () => PINNED) => t.serve({ pin: answer }),
+    pressable(overrides: Partial<MessageInput> = {}) {
+      t.follow()
+      t.store({ id: THEIR_ID, body: "from Alice", buttons: BUTTONS, ...overrides })
+    },
+    press: (args: Record<string, unknown> = {}) => t.run(telegramMessagePress, { ...pressTarget, ...args }),
+    pressFails: (args: Record<string, unknown> = {}) => t.fail(telegramMessagePress, { ...pressTarget, ...args }),
+    servePress: (answer: (params: unknown) => unknown = () => PRESSED) => t.serve({ press: answer }),
     markRead: (args: Record<string, unknown> = {}) =>
       t.run(telegramChatMarkRead, { chat: USER, up_to: THEIR_ID, ...args }),
     markReadFails: (args: Record<string, unknown> = {}) =>

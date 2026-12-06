@@ -78,6 +78,7 @@ export function storedMessage(message: MessageInput): StoredMessage {
     forward: toJson(message.forward),
     grouped: message.grouped,
     reactions: toJson(message.reactions),
+    buttons: toJson(message.buttons),
     edited: message.edited,
     expires: message.ttl ? message.ts + message.ttl * MS_PER_S : null,
     view_once: Number(message.viewOnce),

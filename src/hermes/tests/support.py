@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -66,7 +67,16 @@ approval, listing, plugin, project, runtime, settings, skills, tools = (
 
 
 card = importlib.import_module(f"{ROOT_NAME}.{IMPL}.card")
+host_chats = importlib.import_module(f"{ROOT_NAME}.{IMPL}.host_chats")
 required = importlib.import_module(f"{ROOT_NAME}.{IMPL}.required")
+
+#: The variables that make the plugin keep the host's chats out; a case that is not about them starts without them.
+HOST_VARIABLES = (
+    host_chats.BOT_TOKEN_VARIABLE,
+    host_chats.RELAY_PLATFORMS_VARIABLE,
+    host_chats.RELAY_BOT_IDS_VARIABLE,
+    host_chats.EXCLUDE_CHATS_VARIABLE,
+)
 
 JAPANESE_CHARACTERS = "（ほか {count} 文字）"
 JAPANESE = card.Words("詳細", "対象", "（ほか {count} 件）", JAPANESE_CHARACTERS, JAPANESE_CHARACTERS)
@@ -156,6 +166,8 @@ class FakeCliCase(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FAKE_CLI_FIXTURE": str(self.fixture)})
         env.start()
         self.addCleanup(env.stop)
+        for name in HOST_VARIABLES:
+            os.environ.pop(name, None)
         for module in (tools, approval):
             patcher = mock.patch.object(module, "agent_cwd", return_value=CWD)
             patcher.start()

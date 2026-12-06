@@ -35,6 +35,7 @@ describe("richContentOf", () => {
       body: "## 比較\n\n| 案 | 費用 |\n| --- | --- |\n| A | 10万 |\n| B | 8万 |\n\n- [x] 見積もり取得\n- [ ] 承認\n\n[Photo: 構成図]",
       entities: [],
       leftOut: ["photo"],
+      buttons: [],
     })
   })
 
@@ -52,8 +53,13 @@ describe("richContentOf", () => {
   test("a block with no text adds no gap and an empty message has no body", () => {
     const rich = richOfBlocks(paragraph("a"), { _: "pageBlockAnchor", name: "x" }, paragraph(""), paragraph("b"))
     expect(richContentOf(rich).body).toBe("a\n\nb")
-    expect(richContentOf(richOfBlocks())).toEqual({ body: null, entities: [], leftOut: [] })
-    expect(richContentOf(richOfBlocks(paragraph("  \n")))).toEqual({ body: null, entities: [], leftOut: [] })
+    expect(richContentOf(richOfBlocks())).toEqual({ body: null, entities: [], leftOut: [], buttons: [] })
+    expect(richContentOf(richOfBlocks(paragraph("  \n")))).toEqual({
+      body: null,
+      entities: [],
+      leftOut: [],
+      buttons: [],
+    })
   })
 
   test("an author and the date of publication", () => {
@@ -91,7 +97,12 @@ describe("richContentOf", () => {
       ],
       caption: caption("Set"),
     })
-    expect(richContentOf(rich)).toEqual({ body: "[Photo]\n[Video]\nSet", entities: [], leftOut: ["photo", "video"] })
+    expect(richContentOf(rich)).toEqual({
+      body: "[Photo]\n[Video]\nSet",
+      entities: [],
+      leftOut: ["photo", "video"],
+      buttons: [],
+    })
   })
 
   test("blocks with no text are placeholders and name what was left out", () => {
@@ -139,6 +150,7 @@ describe("richContentOf", () => {
       ].join("\n\n"),
       entities: [],
       leftOut: ["audio", "document", "map", "embed", "post", "channel", "related_articles", "button"],
+      buttons: [["Yes", "", "No"].map((label) => ({ label, type: pageButton(label).type }))],
     })
   })
 
@@ -156,6 +168,7 @@ describe("richContentOf", () => {
       body: "a\n\n[Unsupported block]\n\n[Unsupported block]",
       entities: [],
       leftOut: ["unsupported"],
+      buttons: [],
     })
   })
 
@@ -177,6 +190,7 @@ describe("richContentOf", () => {
       body: "héllo 🙂\n\nsee this",
       entities: [{ type: "text_link", offset: 14, length: 4, url: "https://example.test/a" }],
       leftOut: [],
+      buttons: [],
     })
   })
 })
@@ -192,6 +206,7 @@ describe("richOf", () => {
       body: "## Hi\n\n| a |\n| --- |",
       entities: [],
       leftOut: [],
+      buttons: [],
     })
   })
 })

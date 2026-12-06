@@ -3,11 +3,12 @@ import type {
   EditResult,
   MarkReadResult,
   PinResult,
+  PressResult,
   ReactResult,
   SendResult,
 } from "../telegram/service-requests"
 import { formatLocalTime } from "../time"
-import type { DeleteOutput, EditOutput, MarkReadOutput, PinOutput, ReactOutput } from "./action-schema"
+import type { DeleteOutput, EditOutput, MarkReadOutput, PinOutput, PressOutput, ReactOutput } from "./action-schema"
 import {
   ACCEPTED_NOTE,
   DELETE_ALREADY_NOTE,
@@ -75,6 +76,15 @@ export function reactResult(chat: string, reacted: ReactResult): ReactOutput {
     result.already = true
     result.note = REACT_ALREADY_NOTE
   }
+  return result
+}
+
+/** The result of a press: the button as the message had it, and what the bot answered, each left out when it gave none. */
+export function pressResult(chat: string, { id, row, column, label, message, alert, url }: PressResult): PressOutput {
+  const result: PressOutput = { chat, id, row, column, label }
+  if (message !== undefined) result.message = message
+  if (alert) result.alert = true
+  if (url !== undefined) result.url = url
   return result
 }
 
