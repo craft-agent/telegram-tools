@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import project
+from .host_chats import BOT_TOKEN_VARIABLE
 
 #: Whether processes have groups the plugin can signal as a whole.
 _POSIX = os.name == "posix"
@@ -109,7 +110,7 @@ class Runtime:
             text=True,
             encoding="utf-8",
             errors="replace",
-            env=dict(os.environ),
+            env=_child_env(),
             start_new_session=_POSIX,
         )
 
@@ -129,6 +130,16 @@ class Runtime:
                 return None
             self.node = found
             return found
+
+
+def _child_env() -> dict[str, str]:
+    """The environment of the command line: this process's, without the bot token Hermes holds.
+
+    No tool or process it starts needs the token, and the person's approvals ride on the bot it belongs to.
+    """
+    env = dict(os.environ)
+    env.pop(BOT_TOKEN_VARIABLE, None)
+    return env
 
 
 def _signal_group(process: subprocess.Popen[str], signal_number: int) -> None:

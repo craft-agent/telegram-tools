@@ -8,6 +8,7 @@ from typing import Any
 
 from .approval import GUARD_FAILED_TEXT, PIN_ARGUMENT, Guard, error_text, parse_pin, run_arguments
 from .context import PluginContext
+from .host_chats import with_host_chats
 from .listing import READ_CLASS, ToolInfo
 from . import project
 from .runtime import CliError, Runtime, agent_cwd
@@ -64,6 +65,7 @@ def make_handler(
 
     The pin the pin hook set (``PIN_ARGUMENT``) is taken out of the arguments and, when it is a
     pin, passed to ``run`` as ``--pin``; anything else runs as if there were none.
+    The chats where Hermes asks its own questions are added to ``--exclude-chats`` on every call.
     """
 
     def handler(args: dict[str, Any], **kwargs: Any) -> str:
@@ -72,7 +74,7 @@ def make_handler(
                 return error_result(refused or GUARD_FAILED_TEXT)
             pin = parse_pin(args.get(PIN_ARGUMENT))
             result = runtime.run(
-                ["run", tool_id, "--cwd", agent_cwd(), *flags, *([f"--pin={pin}"] if pin else [])],
+                ["run", tool_id, "--cwd", agent_cwd(), *with_host_chats(flags), *([f"--pin={pin}"] if pin else [])],
                 stdin=json.dumps(run_arguments(args)),
                 timeout=RUN_TIMEOUT_SECONDS,
             )

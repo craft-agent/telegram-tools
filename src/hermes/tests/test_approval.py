@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from support import CWD, FAKE_CLI, LISTING, FakeCliCase, StubContext, approval, listing, project, runtime, settings
+from support import (
+    CWD, FAKE_CLI, LISTING, FakeCliCase, StubContext, approval, host_chats, listing, project, runtime, settings,
+)
 
 
 CREATE = "Create a thing"
@@ -71,6 +73,34 @@ class ApprovalHookTest(FakeCliCase):
         self.assertEqual(call["argv"], ["target", "demo_thing_create", "--cwd", CWD, *flags])
         self.assertNotIn("--read-only", call["argv"])
         self.assertNotIn("--toolsets", call["argv"])
+
+    def test_target_call_gets_the_host_chats_added_to_the_excluded_ones(self) -> None:
+        self.reply("target demo_thing_create", stdout='{"resources":["target/one"]}\n')
+        hook = self.register({"exclude_chats": ["5", "6"]}).hooks[0][1]
+        with mock.patch.object(host_chats, "host_chat_ids", return_value=["123456789", "-1001234567890"]):
+            hook(tool_name="demo_thing_create", args={"target": "target/one"})
+        [call] = self.target_calls()
+        self.assertEqual(
+            call["argv"],
+            ["target", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "5,6,123456789,-1001234567890"],
+        )
+
+    def test_target_call_without_a_setting_keeps_the_variable_and_adds_the_host_chats(self) -> None:
+        self.reply("target demo_thing_create", stdout='{"resources":["target/one"]}\n')
+        hook = self.register().hooks[0][1]
+        with mock.patch.dict("os.environ", {host_chats.EXCLUDE_CHATS_VARIABLE: "7"}), mock.patch.object(
+            host_chats, "host_chat_ids", return_value=["123456789"]
+        ):
+            hook(tool_name="demo_thing_create", args={})
+        [call] = self.target_calls()
+        self.assertEqual(call["argv"], ["target", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "7,123456789"])
+
+    def test_target_call_with_no_host_chat_has_no_exclude_chats_flag(self) -> None:
+        self.reply("target demo_thing_create", stdout='{"resources":["target/one"]}\n')
+        with mock.patch.object(host_chats, "host_chat_ids", return_value=[]):
+            self.hook()(tool_name="demo_thing_create", args={})
+        [call] = self.target_calls()
+        self.assertEqual(call["argv"], ["target", "demo_thing_create", "--cwd", CWD])
 
     def test_every_non_read_class_is_sent_to_approval(self) -> None:
         for tool_id in ("demo_widget_update", "demo_item_add", "demo_gadget_edit", "demo_task_run"):

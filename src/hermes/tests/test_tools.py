@@ -7,7 +7,9 @@ import unittest
 from typing import Any
 from unittest import mock
 
-from support import CWD, FAKE_CLI, LISTING, FakeCliCase, approval as approval_module, project, runtime, tools
+from support import (
+    CWD, FAKE_CLI, LISTING, FakeCliCase, approval as approval_module, host_chats, project, runtime, tools,
+)
 
 PIN = "ab12" * 16
 
@@ -152,6 +154,32 @@ class HandlerTest(FakeCliCase):
             ["run", "demo_thing_create", "--cwd", CWD, "--toolsets", "things", "--exclude-tools", "demo_widget_update"],
         )
         self.assertEqual(json.loads(call["stdin"]), {"name": "thing-1", "body": "héllo ✓"})
+
+    def test_adds_the_host_chats_to_the_excluded_ones_on_every_call(self) -> None:
+        self.reply("run demo_thing_create", stdout='{"result":{}}')
+        handler = self.handler(config={"exclude_chats": ["5"], "read_only": False})
+        with mock.patch.object(host_chats, "host_chat_ids", return_value=["123456789"]):
+            handler({})
+        with mock.patch.object(host_chats, "host_chat_ids", return_value=["123456789", "-1001234567890"]):
+            handler({}, pin=None)
+        first, second = self.run_calls()
+        self.assertEqual(first["argv"], ["run", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "5,123456789"])
+        self.assertEqual(
+            second["argv"], ["run", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "5,123456789,-1001234567890"]
+        )
+
+    def test_keeps_the_variable_when_only_the_host_chats_are_added(self) -> None:
+        self.reply("run demo_thing_create", stdout='{"result":{}}')
+        handler = self.handler()
+        with mock.patch.dict("os.environ", {host_chats.EXCLUDE_CHATS_VARIABLE: "7"}), mock.patch.object(
+            host_chats, "host_chat_ids", return_value=["123456789"]
+        ):
+            handler({"name": "a", approval_module.PIN_ARGUMENT: PIN})
+        [call] = self.run_calls()
+        self.assertEqual(
+            call["argv"],
+            ["run", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "7,123456789", f"--pin={PIN}"],
+        )
 
     def test_returns_the_success_document_as_it_is(self) -> None:
         self.reply("run demo_thing_create", stdout='{"result":{"url":"https://example.test/1"}}\n')

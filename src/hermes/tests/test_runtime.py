@@ -75,6 +75,24 @@ class RuntimeTest(unittest.TestCase):
             self.assertEqual(runtime.agent_cwd(), "/launch")
 
 
+class ChildEnvTest(FakeCliCase):
+    def test_the_command_line_gets_no_bot_token_and_keeps_the_rest(self) -> None:
+        self.runtime.cli = self.dir / "print_env.py"
+        self.runtime.cli.write_text(
+            "import json, os, sys\n"
+            "sys.stdout.write(json.dumps({k: os.environ.get(k) for k in ('TELEGRAM_BOT_TOKEN', 'KEPT_VARIABLE')}))\n",
+            encoding="utf-8",
+        )
+        with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "123456789:fake-secret", "KEPT_VARIABLE": "kept"}):
+            result = self.runtime.run([], timeout=10)
+        self.assertEqual(json.loads(result.stdout), {"TELEGRAM_BOT_TOKEN": None, "KEPT_VARIABLE": "kept"})
+
+    def test_this_process_keeps_its_own_token(self) -> None:
+        with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "123456789:fake-secret"}):
+            self.assertNotIn("TELEGRAM_BOT_TOKEN", runtime._child_env())
+            self.assertEqual(os.environ["TELEGRAM_BOT_TOKEN"], "123456789:fake-secret")
+
+
 class ProcessGroupTest(FakeCliCase):
     """A call that times out leaves neither the command line nor what it started running."""
 
