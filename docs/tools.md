@@ -111,6 +111,7 @@ Hermes.
 | `telegram_message_react`  | sets or removes the user's emoji reaction on a message                | overwrite      |
 | `telegram_message_pin`    | pins or unpins a message                                              | overwrite      |
 | `telegram_chat_mark_read` | marks a chat, or one forum topic, read up to a message, never further | idempotent     |
+| `telegram_message_press`  | presses one callback button of a bot's message and returns its answer | administrative |
 
 The `actions` toolset is off by default: it changes what other people have
 already read. Turn it on with `toolsets` or `tools`. Edit and delete take only
@@ -119,7 +120,18 @@ is asked about every time, except in an unattended run under a grant that
 covers it. A reaction is one standard emoji that replaces the user's earlier one
 (custom and paid reactions are refused). A pin is silent unless `notify`, and
 in a private chat it pins for the user only unless `both_sides`. Mark read runs only when the user asks, goes up to the message
-named and never back, and makes the senders see it read. Every action needs the
+named and never back, and makes the senders see it read. A press names the
+button by its row, column and label as `view` or `around` returned them; the
+service takes the message again right before it presses and refuses a button
+that moved or now reads differently (`stale`), and presses only `callback`
+buttons, and only while the message is the version it was read as. No grant
+covers a press and `unattended` refuses it; it is asked about every time where
+the host asks before a write, but an MCP client without form elicitation that
+runs writes unasked asks nothing, so turn it on only where the host asks (see
+[Permissions](permissions.md#reads-and-writes)). It returns the bot's notice,
+alert or link, which is never opened. Keep
+a host's approval chats in `exclude_chats` (see
+[Permissions](permissions.md#approval-prompts-shown-in-telegram)). Every action needs the
 sync service running. `already` means it was already so; `uncertain` means it
 may have happened, so the person checks the chat before it is asked again. The
 skill is [`telegram-actions`](../skills/telegram-actions/SKILL.md), shown as
