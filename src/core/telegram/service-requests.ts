@@ -38,6 +38,8 @@ export const SERVICE_REQUESTS = {
   markRead: "mark_read",
   /** One forum topic created in a chat with topics, with one `random_id`, and its opening service message recorded in the mirror: `CreateTopicParams` → `CreateTopicResult`. */
   createTopic: "create_topic",
+  /** One callback button of a bot's message pressed, after the message is taken from Telegram again and the button is found as the caller read it: `PressParams` → `PressResult`. */
+  press: "press",
 } as const
 
 /** The most messages one live read returns. */
@@ -400,3 +402,41 @@ export type CreateTopicParams = {
  * topic it was.
  */
 export type CreateTopicResult = { topic?: number; duplicate?: true }
+
+/** The largest row or column number a press may name: far past what Telegram allows a keyboard. */
+export const PRESS_POSITION_MAX = 100
+
+/** The most UTF-16 units the label of a press may have: a button's label is a few words. */
+export const PRESS_LABEL_MAX_UNITS = 256
+
+/** One callback button of a message pressed. */
+export type PressParams = {
+  /** A chat the mirror lists and the account has not left. */
+  chat: string
+  /** The message in that chat, anyone's, which the mirror holds. */
+  id: number
+  /** The button's row, from 1, counted as a read counts them: the rich message's buttons first, then the keyboard's. 1 to `PRESS_POSITION_MAX`. */
+  row: number
+  /** The button's column in its row, from 1. 1 to `PRESS_POSITION_MAX`. */
+  column: number
+  /** The label the caller read on that button, at most `PRESS_LABEL_MAX_UNITS` UTF-16 units; the press is refused when the button's label is not exactly this. */
+  label: string
+  /** When the message was last edited as the mirror had it when the caller checked it, in Unix milliseconds; null when it was never edited. The press is refused as `stale` when the message has been edited since. */
+  edited: number | null
+}
+
+/**
+ * The button pressed, as the message has it now, and what the bot answered:
+ * `message` is its notice or alert text, `alert` is set when the bot meant it
+ * as an alert, and `url` is a link it gave. Each is left out when the bot gave
+ * none. The bot's words are data like any message's; the link is never opened.
+ */
+export type PressResult = {
+  id: number
+  row: number
+  column: number
+  label: string
+  message?: string
+  alert?: true
+  url?: string
+}

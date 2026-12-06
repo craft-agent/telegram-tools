@@ -30,6 +30,8 @@ export type ActionRefusals = {
   words: ActionWords
   /** Telegram's names for "the message is already as asked": the action is done, though this call did nothing. */
   already: readonly string[]
+  /** Telegram's names for an answer that leaves it open whether the action happened, though it is an error: the action is `uncertain`, not refused. */
+  uncertain?: readonly string[]
   /** The refusals particular to the action, tried before the groups every action shares. */
   named: readonly NamedRefusals[]
 }
@@ -84,16 +86,17 @@ function actionRefusalOf(error: tl.RpcError, { words, named }: ActionRefusals): 
  * connection came back: the end state is the one asked for. A refusal Telegram
  * gave stands as what it says (nothing changed), unless the connection was
  * re-established while the call was out: an earlier delivery may have landed
- * and the refusal may answer the repeat. Everything else leaves the outcome
- * open and is `uncertain`: a server error, mtcute's own timeout, a session
- * that ended, a connection that failed, a call that was abandoned.
+ * and the refusal may answer the repeat. A name in `uncertain` is an error
+ * that says nothing of whether the action happened. Everything else leaves
+ * the outcome open and is `uncertain`: a server error, mtcute's own timeout, a
+ * session that ended, a connection that failed, a call that was abandoned.
  */
 export function actionFailureOf(
   error: unknown,
   { reconnected, aborted }: SendTrouble,
   refusals: ActionRefusals,
 ): ToolError | undefined {
-  const { words, already } = refusals
+  const { words, already, uncertain = [] } = refusals
   const name = rpcTextOf(error)
   if (name !== undefined && already.includes(name)) return undefined
   if (isSessionEnded(error)) return uncertainAction(words, "Telegram ended the session")
@@ -101,5 +104,6 @@ export function actionFailureOf(
     return uncertainAction(words, aborted ? "the request was cancelled" : "the connection to Telegram failed")
   }
   if (reconnected) return uncertainAction(words, `the connection came back while Telegram was answering ${name}`)
-  return actionRefusalOf(error, refusals) ?? uncertainAction(words, `Telegram answered ${name}`)
+  const refusal = name !== undefined && uncertain.includes(name) ? undefined : actionRefusalOf(error, refusals)
+  return refusal ?? uncertainAction(words, `Telegram answered ${name}`)
 }

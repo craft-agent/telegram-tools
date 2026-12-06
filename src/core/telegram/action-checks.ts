@@ -1,5 +1,5 @@
 import { ToolError } from "../errors"
-import type { ChatKind, ReactionInfo } from "./mirror-input"
+import type { ButtonKind, ChatKind, ReactionInfo } from "./mirror-input"
 import type { ChatRow } from "./mirror-rows"
 import { CAPTION_MAX_UNITS, GENERAL_TOPIC, REACTION_MAX_UNITS } from "./service-requests"
 
@@ -20,7 +20,24 @@ export const ACTION_PAST = {
   pin: "pinned",
   unpin: "unpinned",
   markRead: "marked read",
+  press: "pressed",
 } as const
+
+/** What is said of a button that asks for the account's two-step password. */
+export const PASSWORD_BUTTON_TEXT = "This button asks for the account's two-step password"
+
+/** The refusal for a press of a button that asks for the account's two-step password. */
+export function passwordButton(): ToolError {
+  return new ToolError("forbidden", `${PASSWORD_BUTTON_TEXT}; it is not ${ACTION_PAST.press} here.`)
+}
+
+/** The refusal for a press of a button that is not a callback, naming its `kind`. */
+export function notCallbackButton(kind: ButtonKind): ToolError {
+  return new ToolError(
+    "invalid_argument",
+    `This is a \`${kind}\` button, not a callback; only callback buttons are ${ACTION_PAST.press}.`,
+  )
+}
 
 /** What an edit looks at of a message: its kind, its text, and whether it has media a caption goes with. */
 export type EditableMessage = { kind: "message" | "service"; body: string | null; captioned: boolean }

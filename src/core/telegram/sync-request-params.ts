@@ -10,6 +10,8 @@ import {
   DOWNLOAD_MAX_BYTES,
   FETCH_PAGE_LIMIT,
   HISTORY_LIMIT,
+  PRESS_LABEL_MAX_UNITS,
+  PRESS_POSITION_MAX,
   SEND_FILES_MAX,
   SYNC_LIST_LIMIT,
   TEXT_MAX_UNITS,
@@ -24,6 +26,7 @@ import {
   type HistoryParams,
   type MarkReadParams,
   type PinParams,
+  type PressParams,
   type ReactParams,
   type SendFile,
   type SendFilesParams,
@@ -51,6 +54,7 @@ const REACT_KEYS = ["chat", "id", "emoji", "remove"]
 const PIN_KEYS = ["chat", "id", "unpin", "notify", "both_sides"]
 const MARK_READ_KEYS = ["chat", "up_to", "topic"]
 const CREATE_TOPIC_KEYS = ["chat", "title"]
+const PRESS_KEYS = ["chat", "id", "row", "column", "label", "edited"]
 
 /** The most bytes a file name may take: what every file system takes. */
 const FILE_NAME_MAX_BYTES = 255
@@ -287,6 +291,35 @@ export function parseCreateTopicParams(params: unknown): CreateTopicParams {
   const title = topicTitleAt(fields)
   if (title !== undefined) parsed.title = title
   return parsed
+}
+
+/** The label of a `press` request: any text, empty included, within `PRESS_LABEL_MAX_UNITS`. Never echoed in an error. */
+function pressLabelAt(fields: Record<string, unknown>): string {
+  const { label } = fields
+  if (typeof label !== "string") throw invalid("label must be a string.")
+  if (label.length > PRESS_LABEL_MAX_UNITS) throw invalid(`label must be at most ${PRESS_LABEL_MAX_UNITS} characters.`)
+  return label
+}
+
+/** The edit time of a `press` request's message: required, null for a message never edited, else a non-negative integer. */
+function pressEditedAt(fields: Record<string, unknown>): number | null {
+  const { edited } = fields
+  if (edited === null) return null
+  return numberAt(fields, "edited", isCount, `null or ${COUNT_TEXT}`)
+}
+
+/** The parameters of a `press` request, checked; anything off is `invalid_argument`. */
+export function parsePressParams(params: unknown): PressParams {
+  const fields = recordOf(params, PRESS_KEYS, "The press parameters")
+  const positionText = `an integer from 1 to ${PRESS_POSITION_MAX}`
+  return {
+    chat: chatAt(fields),
+    id: numberAt(fields, "id", isIdNumber, ID_TEXT),
+    row: numberAt(fields, "row", isLimitUpTo(PRESS_POSITION_MAX), positionText),
+    column: numberAt(fields, "column", isLimitUpTo(PRESS_POSITION_MAX), positionText),
+    label: pressLabelAt(fields),
+    edited: pressEditedAt(fields),
+  }
 }
 
 /** The file name of a `send_files` file: plain, trimmed, and within what file systems and Telegram take. Never echoed in an error. */
