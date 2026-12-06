@@ -773,7 +773,26 @@ and every entry point checks them the same way.
   stood, such as `[Photo: caption]`, and the message's `media` is
   `rich_message` with `what` naming the kinds left out, so an empty message
   never stands for content the tools could not read. As with other media,
-  no coordinates and no file ids are kept.
+  no coordinates and no file ids are kept. Its buttons are also kept as
+  buttons, below.
+- **A message's inline buttons are kept as its current state.** A bot asks
+  its question with buttons as often as with words, so a reader that saw only
+  the text could not tell what the bot offers, nor that it expects a press.
+  Each button is kept with its row and column (both from 1), its label and
+  its kind: `callback`, `callback_password` (a callback that asks for the
+  account's two-step password), `url` (with its link), `web_app`, `login`,
+  `switch_inline`, `game`, `buy`, `user_profile`, `copy`, `disabled`, or
+  `unsupported` for a kind this code does not know. A rich message's buttons
+  come first, in the order its text reads them (an inline button in the text
+  is a row of its own), then the keyboard attached to the message. A
+  callback's data is opaque to a reader and is never kept, nor a web app's
+  or a login's link, which can carry a token. A reply keyboard, the one shown
+  under the input field, is not a message's button and is not kept. Bots
+  change their buttons with an edit that need not change the text or move
+  the edit time, so the buttons are replaced by every copy of the message
+  that is not older than the stored one, as reactions are, and are not kept
+  in earlier versions. `view` and `around` return them; `list` and `search`
+  leave them out, so a page of many chats is not filled with menus.
 - **Disappearing and view-once messages leave when they expire.** They leave
   the mirror with their files by default, as their sender meant and the API
   terms §1.4 require. With the `keep_disappearing` boolean option on they are
