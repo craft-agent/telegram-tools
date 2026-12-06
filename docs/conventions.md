@@ -848,6 +848,20 @@ that shares the account.
 - **A malformed setting stops the tools that read chats.** An entry that is
   not a chat id fails those tools with `invalid_argument` naming the setting,
   never its value, rather than leaving a chat open by mistake.
+- **The chats where the host asks its own questions are excluded too.** A
+  host can show its approval prompts in Telegram, in a chat with its own bot
+  or in a group where the bot talks, and take a tap or a typed `yes` or
+  `/approve` from the account these tools act for. An agent that could read,
+  answer or press there could approve its own calls, so those chats are out
+  of every tool, as an excluded chat is. Where an entry point can tell them,
+  it adds them to `exclude_chats` itself: the Hermes plugin adds the chat of
+  the bot whose token it can see (the digits before `:`, never the secret
+  after them, and never the token itself, which no tool or child process
+  receives), the bot a relay names, and the group the current turn speaks
+  in. Where it cannot, such as a token kept only in a configuration file,
+  another profile's bot, or a host that shows prompts through a bot of its
+  own, [`permissions.md`](permissions.md) tells the person to add those
+  chats to `exclude_chats`.
 - **The setting is per harness, so it is set where the harness reads it**:
   its plugin option or setting, not the shared environment variable, when
   only one harness should leave the chat out. An MCP client draws its own
