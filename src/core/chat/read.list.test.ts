@@ -4,7 +4,7 @@ import { CHANNEL, GROUP, OTHER_USER, SUPERGROUP, USER } from "../telegram/mirror
 import { formatLocalTime } from "../time"
 import { annotations } from "../tool"
 import { telegramChatRead } from "./read"
-import { createChatFixture, fillSampleChats, outgoing, type ChatFixture } from "./read.testing"
+import { BUTTONS, createChatFixture, fillSampleChats, outgoing, type ChatFixture } from "./read.testing"
 
 let t: ChatFixture
 
@@ -144,6 +144,14 @@ describe("chat read: list", () => {
     expect(last[SUPERGROUP]).toBeNull()
     expect(last[CHANNEL]).toBeNull()
     expect((await t.read({ method: "list" })).chats?.[0]).not.toHaveProperty("last_message")
+  })
+
+  test("the last message does not carry its inline buttons", async () => {
+    fill()
+    t.store({ chat: USER, id: 6, ts: 5500, body: "pick", buttons: BUTTONS })
+    const result = await t.read({ method: "list", last: true })
+    expect(result.chats?.[0]?.last_message).toMatchObject({ id: 6, text: "pick" })
+    expect(result.chats?.[0]?.last_message).not.toHaveProperty("buttons")
   })
 
   test("a huge name is cut and says so, a name of 1,000 characters is not, and a query still sees all of it", async () => {

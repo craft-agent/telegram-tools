@@ -1,6 +1,14 @@
 import { cutText } from "../pages"
 import type { Mirror } from "../telegram/mirror"
-import type { ActionInfo, EntityInfo, ForwardInfo, MediaInfo, ReactionInfo, ReplyInfo } from "../telegram/mirror-input"
+import type {
+  ActionInfo,
+  ButtonInfo,
+  EntityInfo,
+  ForwardInfo,
+  MediaInfo,
+  ReactionInfo,
+  ReplyInfo,
+} from "../telegram/mirror-input"
 import { isRecord } from "../telegram/service-errors"
 import { formatLocalTime } from "../time"
 import { PRIVATE_NOTE, type MessageEntry } from "./message-schema"
@@ -35,6 +43,7 @@ type Parsed = {
   reply: ReplyInfo | null
   forward: ForwardInfo | null
   reactions: ReactionInfo[]
+  buttons: ButtonInfo[]
 }
 
 function readObject<T extends object>(json: string | null): T | null {
@@ -51,6 +60,7 @@ function parse(row: StoredMessage): Parsed {
     reply: readObject<ReplyInfo>(row.reply),
     forward: readObject<ForwardInfo>(row.forward),
     reactions: readList<ReactionInfo>(row.reactions),
+    buttons: readList<ButtonInfo>(row.buttons),
   }
 }
 
@@ -117,8 +127,14 @@ function earlierVersions(versions: readonly StoredVersion[] | undefined): Messag
   })
 }
 
-function entryOf(parsed: Parsed, related: Related, now: number): MessageEntry {
-  const { row, media, action, forward, reactions } = parsed
+/** What `messageEntries` leaves out of an entry unless the caller asks for it. */
+export type EntryOptions = {
+  /** Carry the message's inline buttons. */
+  buttons?: boolean
+}
+
+function entryOf(parsed: Parsed, related: Related, now: number, options: EntryOptions): MessageEntry {
+  const { row, media, action, forward, reactions, buttons } = parsed
   const entry: MessageEntry = { id: row.id, time: formatLocalTime(row.ts), from: senderName(parsed, related) }
   if (!row.from_me && row.sender !== null) entry.from_id = row.sender
   if (row.topic !== null) entry.topic = row.topic
@@ -134,6 +150,7 @@ function entryOf(parsed: Parsed, related: Related, now: number): MessageEntry {
   const versions = earlierVersions(related.versions.get(messageKey(row.chat, row.id)))
   if (versions) entry.earlier_versions = versions
   if (reactions.length > 0) entry.reactions = reactions
+  if (options.buttons && buttons.length > 0) entry.buttons = buttons
   if (row.kind === "service" && action) entry.event = action
   if (row.expires !== null) {
     if (row.expires > now) entry.disappears_at = formatLocalTime(row.expires)
@@ -157,12 +174,15 @@ function entryOf(parsed: Parsed, related: Related, now: number): MessageEntry {
  * Nothing is read of an `excluded` chat for a message that points at it: no
  * name for a sender or a forward, no text for a reply. What the message itself
  * carries (ids, the quote, the names it was stored with) stays.
+ *
+ * `options` chooses the parts that are not always carried; none is by default.
  */
 export function messageEntries(
   mirror: Mirror,
   rows: readonly StoredMessage[],
   now: number,
   excluded: ReadonlySet<string>,
+  options: EntryOptions = {},
 ): MessageEntry[] {
   const parsed = rows.map(parse)
   const named = parsed
@@ -172,5 +192,5 @@ export function messageEntries(
   const loaded = loadRelated(mirror, rows, named, replies, now)
   const pageRows = rows.filter((row) => !excluded.has(row.chat))
   const related: Related = { ...loaded, replied: new Map([...loaded.replied, ...pageTexts(pageRows, now)]) }
-  return parsed.map((item) => entryOf(item, related, now))
+  return parsed.map((item) => entryOf(item, related, now, options))
 }

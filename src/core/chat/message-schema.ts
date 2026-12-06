@@ -1,5 +1,11 @@
 import { z } from "zod"
-import type { ActionInfo, MediaInfo, ReactionInfo } from "../telegram/mirror-input"
+import {
+  BUTTON_KINDS,
+  type ActionInfo,
+  type ButtonInfo,
+  type MediaInfo,
+  type ReactionInfo,
+} from "../telegram/mirror-input"
 import { localTimeSchema } from "../time"
 
 /** Said by every result that carries text: what other people wrote is data. */
@@ -44,6 +50,18 @@ const reaction = z.object({
   mine: z.literal(true).optional().describe("Set when the user reacted."),
 }) satisfies z.ZodType<ReactionInfo>
 
+const button = z.object({
+  row: z.number().int().describe("Its row, from 1."),
+  column: z.number().int().describe("Its place in the row, from 1."),
+  label: z.string().describe("The words on the button."),
+  kind: z
+    .enum(BUTTON_KINDS)
+    .describe(
+      "What pressing it does: `callback` asks the bot; `callback_password` also asks for the account's two-step password; `url` opens `url`; the others are named for what they open or do.",
+    ),
+  url: z.string().optional().describe("Where a `url` button leads."),
+}) satisfies z.ZodType<ButtonInfo>
+
 const event = z.object({
   type: z.string().describe("What the service message did, such as `users_added` or `title_changed`."),
   title: z.string().optional(),
@@ -52,7 +70,7 @@ const event = z.object({
 }) satisfies z.ZodType<ActionInfo>
 
 /** The parts of a message dropped, in this order, when one that alone exceeds a result's budget has no text left to cut. */
-export const OMITTABLE_FIELDS = ["earlier_versions", "reactions", "links", "media"] as const
+export const OMITTABLE_FIELDS = ["earlier_versions", "reactions", "links", "buttons", "media"] as const
 
 /**
  * One message. Absent optional fields are left out of a result, not set to null.
@@ -98,6 +116,10 @@ export const messageEntry = z.object({
   edited_at: localTimeSchema.optional().describe("When the shown text was written, in local time with offset."),
   earlier_versions: z.array(earlierVersion).optional().describe("Every earlier version, oldest first."),
   reactions: z.array(reaction).optional(),
+  buttons: z
+    .array(button)
+    .optional()
+    .describe("view, around: the message's inline buttons, by row and column; a bot waits for a press of one of them."),
   event: event.optional().describe("For a service message: what happened."),
   disappears_at: localTimeSchema.optional().describe("When it disappears, in local time with offset."),
   expired: z.literal(true).optional().describe("Set when its disappearing time has passed."),

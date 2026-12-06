@@ -7,7 +7,7 @@ import { placeholders } from "./sql"
 
 /** The columns of `messages` that a message entry is built from. */
 export const MESSAGE_COLUMNS =
-  "chat, id, topic, ts, from_me, sender, sender_name, kind, body, entities, media, action, reply, forward, grouped, reactions, edited, expires, view_once, self_destruct"
+  "chat, id, topic, ts, from_me, sender, sender_name, kind, body, entities, media, action, reply, forward, grouped, reactions, buttons, edited, expires, view_once, self_destruct"
 
 /** A stored message as `MESSAGE_COLUMNS` selects it. */
 export type StoredMessage = {
@@ -27,6 +27,7 @@ export type StoredMessage = {
   forward: string | null
   grouped: string | null
   reactions: string | null
+  buttons: string | null
   edited: number | null
   expires: number | null
   view_once: number

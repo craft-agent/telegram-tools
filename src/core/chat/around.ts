@@ -80,7 +80,7 @@ function aroundResult(
   now: number,
   excluded: ReadonlySet<string>,
 ): ChatReadOutput {
-  const entries = messageEntries(mirror, [anchor, ...older, ...newer], now, excluded)
+  const entries = messageEntries(mirror, [anchor, ...older, ...newer], now, excluded, { buttons: true })
   const anchorEntry = entries[0]!
   const olderEntries = entries.slice(1, 1 + older.length)
   const newerEntries = entries.slice(1 + older.length)

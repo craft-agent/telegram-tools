@@ -6,7 +6,7 @@ import type { MessageInput } from "../telegram/mirror-input"
 import { SUPERGROUP, USER } from "../telegram/mirror.testing"
 import { AROUND_LIMIT } from "../telegram/service-requests"
 import { formatLocalTime } from "../time"
-import { at, createChatFixture, liveMessage, type ChatFixture, type ServiceCalls } from "./read.testing"
+import { at, BUTTONS, createChatFixture, liveMessage, type ChatFixture, type ServiceCalls } from "./read.testing"
 
 let t: ChatFixture
 let calls: ServiceCalls
@@ -78,6 +78,13 @@ describe("chat read: around a message of a chat the mirror does not keep", () =>
       name: "Alice Example",
       time: formatLocalTime(at(0)),
     })
+  })
+
+  test("entries carry the inline buttons of a message that has them", async () => {
+    await serveAround([liveMessage({ id: 4, buttons: BUTTONS }), liveMessage({ id: 3, buttons: null })])
+    const [bare, buttoned] = (await around({ after_count: 0 })).messages ?? []
+    expect(buttoned?.buttons).toEqual(BUTTONS)
+    expect(bare).not.toHaveProperty("buttons")
   })
 
   test("trims what does not fit and keeps the anchor", async () => {

@@ -17,6 +17,7 @@ const full: MessageEntry = {
     { time: TIME, media: { type: "photo" } },
   ],
   reactions: [{ emoji: "👍", count: 1 }],
+  buttons: [{ row: 1, column: 1, label: "Yes", kind: "callback" }],
 }
 
 describe("cutMessage", () => {
@@ -41,8 +42,8 @@ describe("cutMessage", () => {
 })
 
 describe("dropMetadata", () => {
-  test("drops earlier versions, then reactions, then links, then media", () => {
-    const names = ["earlier_versions", "reactions", "links", "media"] as const
+  test("drops earlier versions, then reactions, then links, then buttons, then media", () => {
+    const names = ["earlier_versions", "reactions", "links", "buttons", "media"] as const
     let entry: MessageEntry | null = full
     const omitted: string[] = []
     for (const name of names) {

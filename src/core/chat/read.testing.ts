@@ -5,7 +5,7 @@ import { setFollowed, upsertChats } from "../telegram/ingest-chats"
 import { storeMessage } from "../telegram/ingest-messages"
 import { labelPaths } from "../telegram/labels"
 import { inTransaction, openMirrorForWrite, type Mirror } from "../telegram/mirror"
-import type { ChatInput, MessageInput } from "../telegram/mirror-input"
+import type { ButtonInfo, ChatInput, MessageInput } from "../telegram/mirror-input"
 import { serveService, type ServiceServer } from "../telegram/service-server"
 import {
   CHANNEL,
@@ -28,6 +28,13 @@ export const MINUTE = 60_000
 
 /** The time of the `n`th message of a test: one a minute, the first at `NOW`. */
 export const at = (n: number) => NOW + n * MINUTE
+
+/** The inline buttons of a test message: a callback and a link in the first row, a second row of one. */
+export const BUTTONS: ButtonInfo[] = [
+  { row: 1, column: 1, label: "Yes", kind: "callback" },
+  { row: 1, column: 2, label: "Docs", kind: "url", url: "https://example.com/docs" },
+  { row: 2, column: 1, label: "Pay", kind: "buy" },
+]
 
 /** The requests a scripted service received, in order. */
 export type ServiceCalls = { method: string; params: unknown }[]
