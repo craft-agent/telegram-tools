@@ -8,16 +8,18 @@ import {
   EDIT_HEADLINES,
   MARK_READ_HEADLINES,
   PIN_HEADLINES,
+  PRESS_HEADLINES,
   REACT_HEADLINES,
   UNPIN_HEADLINES,
   UNREACT_HEADLINES,
 } from "./action-describe"
 import { ACTION_TRANSLATIONS } from "./action-words"
-import { createActionFixture, OWN_ID, THUMBS_UP, type ActionFixture } from "./action.testing"
+import { BUTTONS, createActionFixture, OWN_ID, THUMBS_UP, type ActionFixture } from "./action.testing"
 import { telegramMessageDelete } from "./delete"
 import { telegramMessageEdit } from "./edit"
 import { telegramChatMarkRead } from "./mark-read"
 import { telegramMessagePin } from "./pin"
+import { telegramMessagePress } from "./press"
 import { telegramMessageReact } from "./react"
 
 const ja = translator(ACTION_TRANSLATIONS, "ja")
@@ -29,6 +31,7 @@ const HEADLINES = [
   UNREACT_HEADLINES,
   PIN_HEADLINES,
   UNPIN_HEADLINES,
+  PRESS_HEADLINES,
   MARK_READ_HEADLINES,
 ]
 
@@ -49,9 +52,9 @@ afterEach(async () => {
 async function descriptions() {
   const ctx = { cwd: t.stateDir, stateDir: t.stateDir, ...DOWNLOAD_CONTEXT }
   const reactions = [{ emoji: HEART, count: 1, mine: true as const }]
-  t.own({ reactions })
+  t.own({ reactions, buttons: BUTTONS })
   t.follow({ id: OTHER_USER, kind: "self", name: "Me", username: null })
-  t.store({ chat: OTHER_USER, id: OWN_ID, fromMe: true, sender: null, body: "old text", reactions })
+  t.store({ chat: OTHER_USER, id: OWN_ID, fromMe: true, sender: null, body: "old text", reactions, buttons: BUTTONS })
   const both = async (describeIn: (chat: string) => Promise<Description | undefined>): Promise<Description[]> =>
     (await Promise.all([describeIn(USER), describeIn(OTHER_USER)])).map((one) => one!)
   const id = OWN_ID
@@ -64,6 +67,9 @@ async function descriptions() {
       callDescription(telegramMessagePin, { chat, id, notify: true, both_sides: chat === USER }, ctx),
     ),
     unpin: await both((chat) => callDescription(telegramMessagePin, { chat, id, unpin: true }, ctx)),
+    press: await both((chat) =>
+      callDescription(telegramMessagePress, { chat, id, row: 1, column: 1, label: "Yes" }, ctx),
+    ),
     markRead: await both((chat) => callDescription(telegramChatMarkRead, { chat, up_to: id }, ctx)),
   }
 }
@@ -76,6 +82,7 @@ describe("ACTION_TRANSLATIONS", () => {
       telegramMessageDelete,
       telegramMessageReact,
       telegramMessagePin,
+      telegramMessagePress,
       telegramChatMarkRead,
     ]
     const words = [
@@ -86,6 +93,8 @@ describe("ACTION_TRANSLATIONS", () => {
       all.edit[0]!.text!.label,
       all.react[0]!.facts[3]!.label,
       ...all.pin[0]!.facts.slice(3).map(({ label }) => label),
+      ...all.press[0]!.facts.slice(3).map(({ label }) => label),
+      (all.press[0]!.facts[4]!.value as { text: string }).text,
       ...all.markRead[0]!.facts.slice(1).map(({ label }) => label),
     ]
     expect(Object.keys(ACTION_TRANSLATIONS.ja!).sort()).toEqual(words.sort())
@@ -100,9 +109,12 @@ describe("ACTION_TRANSLATIONS", () => {
         expect(ja.template(text)).toContain("{id}")
       }
     }
-    for (const [named] of [all.edit, all.remove, all.react, all.unreact, all.unpin, all.markRead]) {
+    for (const [named] of [all.edit, all.remove, all.react, all.unreact, all.unpin, all.press, all.markRead]) {
       expect(ja.template(named!.headline!.text)).toContain("{chat}")
     }
+    for (const description of all.press) expect(ja.template(description.headline!.text)).toContain("{button}")
+    expect(ja.template(PRESS_HEADLINES.bare)).toContain("{button}")
+    expect(ja.template("row {row}, column {column}")).toBe(ACTION_TRANSLATIONS.ja!["row {row}, column {column}"]!)
     for (const description of all.react) expect(ja.template(description.headline!.text)).toContain("{emoji}")
     for (const description of all.unreact) expect(ja.template(description.headline!.text)).not.toContain("{emoji}")
     for (const { bare } of HEADLINES) {

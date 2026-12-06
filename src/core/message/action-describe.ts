@@ -51,6 +51,13 @@ export const UNPIN_HEADLINES: ActionHeadlines = {
   bare: "About to unpin message {id}",
 }
 
+/** The headlines of a button press; `{button}` is the label the mirror has for it. */
+export const PRESS_HEADLINES: ActionHeadlines = {
+  named: "About to press {button} on message {id} in {chat}",
+  saved: "About to press {button} on message {id} in Saved Messages",
+  bare: "About to press {button} on message {id}",
+}
+
 /** The headlines of a read mark; `{id}` is the message it reaches. */
 export const MARK_READ_HEADLINES: ActionHeadlines = {
   named: "About to mark {chat} read up to message {id}",
