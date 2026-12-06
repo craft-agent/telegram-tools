@@ -1044,6 +1044,36 @@ that shares the account.
 - **Marking read goes up to the message the call names**, never further and
   never back: the model marks read what it read, and a message that arrived
   since stays unread. A topic is marked on its own.
+- **A press is asked about every time, by a person, and acts on the button
+  as it is now.** Pressing a bot's button can mean anything the bot decides,
+  from picking a menu entry to confirming an order, and the same place can
+  hold a different question the next time, so no answer and no grant covers
+  a later press: the tool is `administrative` and marked person-only, so it
+  is refused while `unattended` is on, no grant covers it, the OpenCode
+  plugin saves no answer, the Hermes plugin keys each call on its own, and
+  the MCP server asks through its form where the client offers one. A call
+  names the button by its message, row and column, with the label the
+  caller read, and carries the edit time of the message the tool checked it
+  against. Right before it presses, the service takes the message again
+  from Telegram and reads its buttons as a read does; a message edited since,
+  a button that is gone, or one whose label is no longer the one named is
+  `stale`, and nothing is sent, since a bot edits its buttons and its
+  question, and a press must never answer another one. What a callback's
+  data means is the bot's to decide, so the press binds what the person saw:
+  the message's version, the button's place, label and kind. Where the host
+  asks nothing before a write, such as an MCP client without form
+  elicitation that runs writes unasked, nothing asks; the docs say to turn
+  the tool on only where the host asks.
+  Only a `callback` is pressed: every other kind, `callback_password`
+  included (it asks for the account's two-step password), is refused with
+  its kind named. The press is one `messages.getBotCallbackAnswer` in the
+  actions' queue, with retries and flood sleeps off; it returns what the bot
+  answered (a notice, an alert, or a link, which the tool never opens). The
+  bot's answer is the bot's words, data like any message. A press has no
+  `already`: a bot that did not answer in time (`BOT_RESPONSE_TIMEOUT`) may
+  have acted on it, so that is `uncertain`, and so is everything the action
+  rules above leave open. The service records nothing for a press but the
+  message it took again; what the bot changes arrives as updates.
 - **The service records its actions in the mirror**, as it does its sends: an
   edit keeps the earlier version, a delete removes the message as a delete for
   everyone does, a reaction replaces the user's own, and a read moves the
@@ -1089,6 +1119,11 @@ The facts this package's tools add beside the shared `Size`
   `Yes` when a pin in a private chat also pins for the other person.
 - **`Up to`** is the message a mark-read call reaches, as `message {id}`. It
   says no count of what becomes read, since that grows while the service syncs.
+- **`Button`** is the button a press names, by its label as the mirror has it
+  (never the caller's), and **`Place`** where it stands, as
+  `row {row}, column {column}`; the headline quotes the label too. A press
+  pins the message's buttons as the mirror has them, so a button that changed
+  after the prompt stops the call as `stale`.
 
 A save pins when the message was last edited, since an edit can replace a file
 and keep its name and size. A file send pins each file's hash by its real path,
