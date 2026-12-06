@@ -3,9 +3,21 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { z } from "zod"
-import { defineTool, grantTools, type Grant, type GrantContext, type ToolSpec } from "../core"
+import {
+  defineTool,
+  grantTools,
+  REQUIRES_USER_INTERACTION,
+  type Grant,
+  type GrantContext,
+  type ToolSpec,
+} from "../core"
+import type { ServiceCalls } from "../core/chat/read.testing"
 import { addGrant, readGrants, type GrantStoreOptions } from "../core/grant/store"
 import { readUsage } from "../core/grant/usage"
+import { createActionFixture, THEIR_ID, type ActionFixture } from "../core/message/action.testing"
+import { MESSAGE_PRESS_TOOL_ID } from "../core/message/constants"
+import { telegramMessagePress } from "../core/message/press"
+import { USER } from "../core/telegram/mirror.testing"
 import { call, connect, runCleanups, settings, textOf, type Call, type ClientSetup } from "./testing"
 
 const KEY = Buffer.alloc(32, 7)
@@ -190,6 +202,71 @@ describe("a server that is not unattended", () => {
     expect((await call(client, NOTE, ARGS)).isError).toBeUndefined()
     expect(calls).toHaveLength(1)
     expect(await readUsage(store)).toEqual([])
+  })
+})
+
+describe("the press tool", () => {
+  const PRESS_ARGS = { chat: USER, id: THEIR_ID, row: 1, column: 1, label: "Yes" }
+  let t: ActionFixture
+  let served: ServiceCalls
+
+  beforeEach(async () => {
+    t = createActionFixture()
+    t.pressable()
+    served = await t.servePress()
+  })
+
+  afterEach(async () => {
+    await t.stopServices()
+    t.close()
+  })
+
+  const pressSettings = (unattended: boolean) =>
+    settings({
+      tools: [MESSAGE_PRESS_TOOL_ID],
+      state_dir: t.stateDir,
+      grants: grantSettings({ unattended }).grants,
+    })
+  const pressServer = (client: ClientSetup, unattended = false) =>
+    connect([telegramMessagePress], pressSettings(unattended), client)
+
+  test("is published with requiresUserInteraction", async () => {
+    const { client } = await pressServer({})
+    const { tools } = await client.listTools()
+    expect(tools.find((tool) => tool.name === MESSAGE_PRESS_TOOL_ID)?._meta).toMatchObject({
+      [REQUIRES_USER_INTERACTION]: true,
+    })
+  })
+
+  test("asks through the form whatever confirm says, and a decline sends nothing to the service", async () => {
+    const { client, elicited } = await pressServer({ capabilities: form, answer: { action: "decline" } })
+    const result = await call(client, MESSAGE_PRESS_TOOL_ID, PRESS_ARGS)
+    expect(body(result).error.code).toBe("declined")
+    expect(elicited).toHaveLength(1)
+    expect(elicited[0]).toMatchObject({ mode: "form", message: expect.stringContaining("Press Yes") })
+    expect(served).toHaveLength(0)
+  })
+
+  test("an accept presses the button", async () => {
+    const { client, elicited } = await pressServer({
+      capabilities: form,
+      answer: { action: "accept", content: { confirm: true } },
+    })
+    const result = await call(client, MESSAGE_PRESS_TOOL_ID, PRESS_ARGS)
+    expect(result.isError).toBeUndefined()
+    expect(elicited).toHaveLength(1)
+    expect(served).toHaveLength(1)
+  })
+
+  test("is refused as person_only while unattended, without asking", async () => {
+    const { client, elicited } = await pressServer(
+      { capabilities: form, answer: { action: "accept", content: { confirm: true } } },
+      true,
+    )
+    const result = await call(client, MESSAGE_PRESS_TOOL_ID, PRESS_ARGS)
+    expect(body(result).error).toMatchObject({ code: "forbidden", details: { reason: "person_only" } })
+    expect(elicited).toEqual([])
+    expect(served).toHaveLength(0)
   })
 })
 

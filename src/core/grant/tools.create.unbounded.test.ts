@@ -3,6 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { z } from "zod"
+import { MESSAGE_PRESS_TOOL_ID } from "../message/constants"
+import { telegramMessagePress } from "../message/press"
 import { defineTool, invoke, type CallDescription, type ToolContext } from "../tool"
 import { DOWNLOAD_CONTEXT } from "../tool.testing"
 import { askPersonOnly, exemptFromGrants } from "./guard"
@@ -57,6 +59,20 @@ test("a tool without bounds is grantable and listed; a person-only or exempt one
   }
   const [empty] = grantTools([personOnly, exempt, reader], "demo")
   expect(empty!.description).toContain("No tool can be granted.")
+})
+
+test("the press tool is never grantable: it is not listed and a grant naming it is refused", async () => {
+  const [withPress] = grantTools([bounded, telegramMessagePress], "demo")
+  expect(withPress!.input.shape.tool.options).toEqual([bounded.id])
+  expect(withPress!.description).not.toContain(MESSAGE_PRESS_TOOL_ID)
+  await expect(
+    Promise.resolve().then(() => withPress!.gate!({ ...ARGS, tool: MESSAGE_PRESS_TOOL_ID }, ctx)),
+  ).rejects.toMatchObject({
+    code: "invalid_argument",
+    message: `Only these tools can be granted: ${bounded.id}.`,
+  })
+  const [onlyPress] = grantTools([telegramMessagePress], "demo")
+  expect(onlyPress!.description).toContain("No tool can be granted.")
 })
 
 test("the description says what the person chooses", () => {

@@ -4,6 +4,10 @@ import { join } from "node:path"
 import { ToolError } from "../core"
 import { addGrant } from "../core/grant/store"
 import { readUsage } from "../core/grant/usage"
+import { createActionFixture, THEIR_ID } from "../core/message/action.testing"
+import { MESSAGE_PRESS_TOOL_ID } from "../core/message/constants"
+import { telegramMessagePress } from "../core/message/press"
+import { USER } from "../core/telegram/mirror.testing"
 import {
   ADD_ID,
   BOUNDED_ID,
@@ -162,6 +166,48 @@ describe("V1 grants while someone can be asked", () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toMatchObject({ permission: PERSON_ONLY_ID, patterns: ["north"], always: [] })
     expect(events).toEqual([`execute:${PERSON_ONLY_ID}`])
+  })
+})
+
+describe("V1 press", () => {
+  test("asks with nothing to save, even for a target an answer could otherwise keep", async () => {
+    const t = createActionFixture()
+    t.pressable()
+    const served = await t.servePress()
+    const asked: V1AskRequest[] = []
+    const context: V1ToolContext = {
+      directory: "/work/project",
+      worktree: "/work/project",
+      abort: new AbortController().signal,
+      async ask(request) {
+        asked.push(request)
+      },
+    }
+    const hooks = await createV1Server([telegramMessagePress], { profile: PROFILE })(
+      {},
+      { state_dir: t.stateDir, tools: [MESSAGE_PRESS_TOOL_ID] },
+    )
+    const args = { chat: USER, id: THEIR_ID, row: 1, column: 1, label: "Yes" }
+    try {
+      await hooks.tool[MESSAGE_PRESS_TOOL_ID]!.execute(args, context)
+    } finally {
+      await t.stopServices()
+      t.close()
+    }
+    expect(asked).toHaveLength(1)
+    expect(asked[0]!.patterns).toEqual([`default/${USER}/${THEIR_ID}`])
+    expect(asked[0]!.always).toEqual([])
+    expect(served).toHaveLength(1)
+  })
+
+  test("is set to ask by the config hook, over an allow", async () => {
+    const hooks = await createV1Server([telegramMessagePress], { profile: PROFILE })(
+      {},
+      { tools: [MESSAGE_PRESS_TOOL_ID] },
+    )
+    const config: V1Config = { permission: { [MESSAGE_PRESS_TOOL_ID]: "allow" } }
+    await hooks.config?.(config)
+    expect(config.permission).toEqual({ [MESSAGE_PRESS_TOOL_ID]: "ask" })
   })
 })
 
