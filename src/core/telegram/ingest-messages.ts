@@ -51,14 +51,29 @@ function setReactions(mirror: Mirror, msg: MessageInput): void {
     .run(toJson(msg.reactions), msg.chat, msg.id)
 }
 
+/**
+ * Sets the buttons when the input knows them and is not older than the stored
+ * version, which has an edit time the input lacks or is later than; an empty
+ * list clears them. A bot changes buttons with an edit that need not move the
+ * edit time, so an equal time, or none on both sides, replaces them.
+ */
+function setButtons(mirror: Mirror, stored: StoredVersion, msg: MessageInput): void {
+  if (msg.buttons === null) return
+  const edited = isCount(msg.edited) ? msg.edited : null
+  const isOlder = stored.edited !== null && (edited === null || edited < stored.edited)
+  if (isOlder) return
+  mirror.prepare("UPDATE messages SET buttons = ? WHERE chat = ? AND id = ?").run(toJson(msg.buttons), msg.chat, msg.id)
+}
+
 function insertMessage(mirror: Mirror, ctx: IngestContext, msg: MessageInput, expires: number | null): void {
   const kept = ctx.keepDisappearing && expires !== null && expires <= ctx.now
   mirror
     .prepare(
       `INSERT INTO messages (chat, id, topic, ts, from_me, sender, sender_name, kind, body, entities, media, action,
-         reply, forward, grouped, reactions, edited, expires, view_once, self_destruct, kept, received)
+         reply, forward, grouped, reactions, buttons, edited, expires, view_once, self_destruct, kept, received)
        VALUES (:chat, :id, :topic, :ts, :from_me, :sender, :sender_name, :kind, :body, :entities, :media, :action,
-         :reply, :forward, :grouped, :reactions, :edited, :expires, :view_once, :self_destruct, :kept, :received)`,
+         :reply, :forward, :grouped, :reactions, :buttons, :edited, :expires, :view_once, :self_destruct, :kept,
+         :received)`,
     )
     .run({
       chat: msg.chat,
@@ -77,6 +92,7 @@ function insertMessage(mirror: Mirror, ctx: IngestContext, msg: MessageInput, ex
       forward: toJson(msg.forward),
       grouped: msg.grouped ?? null,
       reactions: toJson(msg.reactions),
+      buttons: toJson(msg.buttons),
       edited: isCount(msg.edited) ? msg.edited : null,
       expires,
       view_once: Number(msg.viewOnce),
@@ -89,8 +105,8 @@ function insertMessage(mirror: Mirror, ctx: IngestContext, msg: MessageInput, ex
 /**
  * A message the mirror already has: when the input is a newer edit, the stored
  * version goes to `edits` and the message takes the new body, entities and
- * media; an older or equal version changes nothing but the reactions, when it
- * gives them.
+ * media; an older or equal version changes nothing but the reactions and,
+ * unless it is older, the buttons, when it gives them.
  */
 function updateMessage(mirror: Mirror, stored: StoredVersion, msg: MessageInput): "edited" | "unchanged" {
   const edited = isCount(msg.edited) ? msg.edited : null
@@ -107,6 +123,7 @@ function updateMessage(mirror: Mirror, stored: StoredVersion, msg: MessageInput)
       .run(msg.body ?? null, toJson(msg.entities), toJson(msg.media), edited, msg.chat, msg.id)
   }
   setReactions(mirror, msg)
+  setButtons(mirror, stored, msg)
   return isNewer ? "edited" : "unchanged"
 }
 

@@ -1,5 +1,5 @@
 /** The schema version a current mirror has: the number of `MIGRATIONS`. */
-export const MIRROR_VERSION = 3
+export const MIRROR_VERSION = 4
 
 /**
  * `MIGRATIONS[i]` takes a mirror from version `i` to `i + 1`; entry 0 creates
@@ -8,15 +8,15 @@ export const MIRROR_VERSION = 3
  *
  * A chat is Telegram's marked id as text; a message is its chat and its id in
  * that chat. Times are Unix milliseconds, durations seconds. A boolean is 0 or
- * 1. `entities`, `media`, `action`, `reply`, `forward` and `reactions` hold
- * JSON (see `mirror-input.ts`) and are NULL when empty. `deleted` holds only
- * where and when a message was deleted for everyone, no content, so that a
- * delivery arriving after its delete is dropped; its `chat` is NULL for a
- * delete that named none (private chats and basic groups). `gaps` are the
- * spans the sync service was not watching. `sync_list` holds the supergroups
- * and channels the user chose to keep: `added` is when a chat was put on the
- * list and `seeded` when its newest messages were fetched after that, NULL
- * until then.
+ * 1. `entities`, `media`, `action`, `reply`, `forward`, `reactions` and
+ * `buttons` hold JSON (see `mirror-input.ts`) and are NULL when empty.
+ * `deleted` holds only where and when a message was deleted for everyone, no
+ * content, so that a delivery arriving after its delete is dropped; its `chat`
+ * is NULL for a delete that named none (private chats and basic groups).
+ * `gaps` are the spans the sync service was not watching. `sync_list` holds
+ * the supergroups and channels the user chose to keep: `added` is when a chat
+ * was put on the list and `seeded` when its newest messages were fetched after
+ * that, NULL until then.
  */
 export const MIGRATIONS: readonly string[] = [
   `
@@ -109,4 +109,6 @@ CREATE TABLE meta (
   "CREATE INDEX messages_time ON messages (ts, chat, id);",
   // Entry 2 names the supergroups and channels the mirror keeps.
   "CREATE TABLE sync_list (chat TEXT PRIMARY KEY, added INTEGER NOT NULL, seeded INTEGER);",
+  // Entry 3 keeps a message's inline buttons.
+  "ALTER TABLE messages ADD COLUMN buttons TEXT;",
 ]

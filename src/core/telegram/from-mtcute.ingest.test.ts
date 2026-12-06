@@ -74,6 +74,28 @@ describe("a message made from mtcute objects, stored", () => {
     })
   })
 
+  test("keeps the buttons of an inline keyboard, without the callback data", () => {
+    const replyMarkup: tl.TypeReplyMarkup = {
+      _: "replyInlineMarkup",
+      rows: [
+        {
+          _: "keyboardInlineButtonRow",
+          buttons: [
+            {
+              _: "keyboardInlineButton",
+              text: "Yes",
+              type: { _: "inlineButtonTypeCallback", data: new TextEncoder().encode("secret-data") },
+            },
+          ],
+        },
+      ],
+    }
+    expect(store(fakeMessage({ id: 7, replyMarkup }))).toBe("stored")
+    expect(messageRow(t.mirror, FAKE_MARKED.alice, 7)?.buttons).toBe(
+      '[{"row":1,"column":1,"label":"Yes","kind":"callback"}]',
+    )
+  })
+
   test("moves the chat's newest message forward", () => {
     store(fakeMessage({ id: 7 }))
     expect(rowsOf(t.mirror, "SELECT top_id, last_ts FROM chats")).toEqual([{ top_id: 7, last_ts: FAKE_DATE * MS }])

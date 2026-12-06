@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { applyRead, upsertChats } from "./ingest-chats"
 import { storeMessage } from "./ingest-messages"
 import { recordDeleted } from "./mirror-rows"
-import type { MessageInput } from "./mirror-input"
+import type { ButtonInfo, MessageInput } from "./mirror-input"
 import {
   NOW,
   SUPERGROUP,
@@ -37,6 +37,18 @@ function edits(): unknown[] {
   return rowsOf(t.mirror, "SELECT seq, at, body FROM edits ORDER BY seq")
 }
 
+function button(label: string): ButtonInfo {
+  return { row: 1, column: 1, label, kind: "callback" }
+}
+
+function json(label: string): string {
+  return JSON.stringify([button(label)])
+}
+
+function buttonsStored(): unknown {
+  return messageRow(t.mirror, USER, 1)?.buttons
+}
+
 describe("a new message", () => {
   test("is stored with everything it carries", () => {
     const ts = NOW - 60_000
@@ -55,6 +67,7 @@ describe("a new message", () => {
         forward: { name: "Someone", date: ts - 1000 },
         grouped: "123456789012345678",
         reactions: [{ emoji: "👍", count: 2, mine: true }],
+        buttons: [{ row: 1, column: 1, label: "Yes", kind: "callback" }],
         viewOnce: true,
         selfDestruct: 10,
       }),
@@ -76,6 +89,7 @@ describe("a new message", () => {
       forward: `{"name":"Someone","date":${ts - 1000}}`,
       grouped: "123456789012345678",
       reactions: '[{"emoji":"👍","count":2,"mine":true}]',
+      buttons: '[{"row":1,"column":1,"label":"Yes","kind":"callback"}]',
       edited: null,
       expires: null,
       view_once: 1,
@@ -92,6 +106,12 @@ describe("a new message", () => {
       body: null,
       action: '{"type":"chat_rename","title":"New name"}',
     })
+  })
+
+  test("stores no buttons as NULL", () => {
+    store({ id: 1, buttons: [] })
+    store({ id: 2, buttons: null })
+    expect(columnOf(t.mirror, "SELECT buttons FROM messages ORDER BY id")).toEqual([null, null])
   })
 
   test("keeps the same id in two chats apart", () => {
@@ -200,6 +220,22 @@ describe("a message seen again", () => {
     store({ reactions: [] })
     expect(messageRow(t.mirror, USER, 1)?.reactions).toBeNull()
   })
+
+  test("takes the buttons it gives, even with the same edit time, and leaves the rest", () => {
+    store({ buttons: [button("Yes")] })
+    expect(store({ body: "ignored", buttons: [button("No")] })).toBe("unchanged")
+    expect(buttonsStored()).toBe(json("No"))
+    expect(messageRow(t.mirror, USER, 1)).toMatchObject({ body: "hello", edited: null })
+    expect(edits()).toEqual([])
+  })
+
+  test("keeps the stored buttons when it does not know them, and drops them when it gives none", () => {
+    store({ buttons: [button("Yes")] })
+    store({ buttons: null })
+    expect(buttonsStored()).toBe(json("Yes"))
+    store({ buttons: [] })
+    expect(buttonsStored()).toBeNull()
+  })
 })
 
 describe("an edit", () => {
@@ -258,6 +294,43 @@ describe("an edit", () => {
     expect(messageRow(t.mirror, USER, 1)?.reactions).toBe('[{"emoji":"👍","count":1}]')
     store({ ts: original, body: "v3", edited: original + 2000, reactions: [{ emoji: "🎉", count: 1 }] })
     expect(messageRow(t.mirror, USER, 1)?.reactions).toBe('[{"emoji":"🎉","count":1}]')
+  })
+
+  test("replaces the buttons and keeps them out of the earlier version", () => {
+    store({ ts: original, buttons: [button("v1")] })
+    expect(store({ ts: original, body: "v2", edited: original + 1000, buttons: [button("v2")] })).toBe("edited")
+    expect(buttonsStored()).toBe(json("v2"))
+    expect(rowsOf(t.mirror, "SELECT * FROM edits")).toEqual([
+      { chat: USER, id: 1, seq: 1, at: original, body: "hello", entities: null, media: null },
+    ])
+  })
+
+  test("takes the buttons of a copy with the same edit time", () => {
+    store({ ts: original, body: "v2", edited: original + 1000, buttons: [button("a")] })
+    store({ ts: original, body: "v2", edited: original + 1000, buttons: [button("b")] })
+    expect(buttonsStored()).toBe(json("b"))
+  })
+
+  test("leaves the buttons alone when it is older than the stored version", () => {
+    store({ ts: original, edited: original + 2000, buttons: [button("new")] })
+    store({ ts: original, edited: original + 1000, buttons: [button("old")] })
+    store({ ts: original, buttons: [button("none")] })
+    store({ ts: original, edited: original + 1000, buttons: [] })
+    expect(buttonsStored()).toBe(json("new"))
+  })
+
+  test("takes the buttons of a copy without an edit time when the stored one has none either", () => {
+    store({ ts: original, buttons: [button("a")] })
+    store({ ts: original, buttons: [button("b")] })
+    expect(buttonsStored()).toBe(json("b"))
+  })
+
+  test("keeps the stored buttons of a newer edit that does not know them, and clears them with an empty list", () => {
+    store({ ts: original, buttons: [button("a")] })
+    store({ ts: original, body: "v2", edited: original + 1000, buttons: null })
+    expect(buttonsStored()).toBe(json("a"))
+    store({ ts: original, body: "v3", edited: original + 2000, buttons: [] })
+    expect(buttonsStored()).toBeNull()
   })
 })
 
