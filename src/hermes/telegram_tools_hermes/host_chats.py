@@ -113,8 +113,8 @@ def _entries(value: str) -> list[str]:
 def with_host_chats(flags: list[str]) -> list[str]:
     """``flags`` with the host's chats added to ``--exclude-chats``; ``flags`` as they are when there are none.
 
-    The entries come from the flag when ``flags`` has one, else from the variable the flag would override, so
-    neither is lost. Entries are not checked here: the command line does, and a malformed setting still fails.
+    The entries come from the flag when ``flags`` has one, in either form and also when it lists none, else from
+    the variable the flag would override, so neither is lost. Entries are not checked here: the command line does, and a malformed setting still fails.
     """
     host = host_chat_ids()
     if not host:
@@ -123,7 +123,11 @@ def with_host_chats(flags: list[str]) -> list[str]:
     listed: str | None = None
     index = 0
     while index < len(flags):
-        if flags[index] == EXCLUDE_CHATS_FLAG and index + 1 < len(flags):
+        flag, equals, value = flags[index].partition("=")
+        if flag == EXCLUDE_CHATS_FLAG and equals:
+            listed = value
+            index += 1
+        elif flag == EXCLUDE_CHATS_FLAG and index + 1 < len(flags):
             listed = flags[index + 1]
             index += 2
         else:
