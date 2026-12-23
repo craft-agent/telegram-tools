@@ -116,7 +116,7 @@ describe("runSyncCommand", () => {
   })
 
   test("a mistake in the command line is a usage error", async () => {
-    for (const args of [["--account", "Nobody"], ["--account"], ["--bogus"], ["--read-only"], ["--channels=1"]]) {
+    for (const args of [["--account", "Nobody"], ["--account"], ["--bogus"], ["--read-only"], ["--channels=yes"]]) {
       const t = setUp()
       expect(await runSyncCommand(["--state-dir", t.stateDir, ...args], t.io)).toBe(EXIT_USAGE)
       expect(t.calls).toEqual([])

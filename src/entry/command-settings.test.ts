@@ -23,11 +23,12 @@ describe("parseServiceSettings", () => {
     })
     expect(parseService(["--channels"], { DEMO_CHANNELS: "0" }).channels).toBe(true)
     expect(parseService([], { DEMO_CHANNELS: "0" }).channels).toBe(false)
+    expect(parseService(["--channels=false"], { DEMO_CHANNELS: "1" }).channels).toBe(false)
   })
 
   test("rejects a bad value, naming where it came from", () => {
     expect(failure(() => parseService([], { DEMO_CHANNELS: "yes" })).message).toContain("DEMO_CHANNELS")
-    expect(failure(() => parseService(["--keep-disappearing=1"])).message).toContain("--keep-disappearing")
+    expect(failure(() => parseService(["--keep-disappearing=yes"])).message).toContain("--keep-disappearing")
     expect(failure(() => parseService(["--state-dir=rel"])).message).toBe("--state-dir must be an absolute path.")
   })
 

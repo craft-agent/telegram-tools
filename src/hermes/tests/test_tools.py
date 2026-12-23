@@ -151,7 +151,10 @@ class HandlerTest(FakeCliCase):
         [call] = self.run_calls()
         self.assertEqual(
             call["argv"],
-            ["run", "demo_thing_create", "--cwd", CWD, "--toolsets", "things", "--exclude-tools", "demo_widget_update"],
+            [
+                "run", "demo_thing_create", "--cwd", CWD,
+                "--toolsets", "things", "--read-only=false", "--exclude-tools", "demo_widget_update",
+            ],
         )
         self.assertEqual(json.loads(call["stdin"]), {"name": "thing-1", "body": "héllo ✓"})
 
@@ -163,9 +166,10 @@ class HandlerTest(FakeCliCase):
         with mock.patch.object(host_chats, "host_chat_ids", return_value=["123456789", "-1001234567890"]):
             handler({}, pin=None)
         first, second = self.run_calls()
-        self.assertEqual(first["argv"], ["run", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "5,123456789"])
+        flags = ["--read-only=false", "--exclude-chats"]
+        self.assertEqual(first["argv"], ["run", "demo_thing_create", "--cwd", CWD, *flags, "5,123456789"])
         self.assertEqual(
-            second["argv"], ["run", "demo_thing_create", "--cwd", CWD, "--exclude-chats", "5,123456789,-1001234567890"]
+            second["argv"], ["run", "demo_thing_create", "--cwd", CWD, *flags, "5,123456789,-1001234567890"]
         )
 
     def test_keeps_the_variable_when_only_the_host_chats_are_added(self) -> None:
