@@ -277,6 +277,16 @@ class WithHostChatsTest(HostCase):
             ["--toolsets", "chats", "--read-only", FLAG, f"5,6,{BOT_ID}"],
         )
 
+    def test_the_flag_in_its_equals_form_wins_over_the_variable_even_when_empty(self) -> None:
+        self.environ(TELEGRAM_TOOLS_EXCLUDE_CHATS="7")
+        self.host(BOT_ID)
+        for given, listed in ((f"{FLAG}=5,6", f"5,6,{BOT_ID}"), (f"{FLAG}=", BOT_ID)):
+            with self.subTest(given=given):
+                self.assertEqual(
+                    host_chats.with_host_chats(["--toolsets=", given, "--read-only"]),
+                    ["--toolsets=", "--read-only", FLAG, listed],
+                )
+
     def test_a_chat_already_listed_is_not_repeated(self) -> None:
         self.environ()
         self.host(BOT_ID, GROUP)
