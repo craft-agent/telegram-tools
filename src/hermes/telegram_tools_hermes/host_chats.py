@@ -6,6 +6,8 @@ import json
 import os
 import re
 
+from .environment import child_environment
+
 #: The variable Hermes keeps its Telegram bot's token in.
 BOT_TOKEN_VARIABLE = "TELEGRAM_BOT_TOKEN"
 
@@ -114,7 +116,8 @@ def with_host_chats(flags: list[str]) -> list[str]:
     """``flags`` with the host's chats added to ``--exclude-chats``; ``flags`` as they are when there are none.
 
     The entries come from the flag when ``flags`` has one, in either form and also when it lists none, else from
-    the variable the flag would override, so neither is lost. Entries are not checked here: the command line does, and a malformed setting still fails.
+    the variable the flag would override, as the command line would get it for the calling profile, so neither is
+    lost. Entries are not checked here: the command line does, and a malformed setting still fails.
     """
     host = host_chat_ids()
     if not host:
@@ -134,6 +137,6 @@ def with_host_chats(flags: list[str]) -> list[str]:
             kept.append(flags[index])
             index += 1
     if listed is None:
-        listed = os.environ.get(EXCLUDE_CHATS_VARIABLE, "")
+        listed = child_environment().get(EXCLUDE_CHATS_VARIABLE, "")
     chats = list(dict.fromkeys([*_entries(listed), *host]))
     return [*kept, EXCLUDE_CHATS_FLAG, ",".join(chats)]
