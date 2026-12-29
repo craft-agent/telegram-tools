@@ -1201,12 +1201,12 @@ message was last edited, and a reaction call the user's current reaction, so a
 message that changed after the prompt stops the call as `stale`.
 
 Values come from the label's mirror (the chat's own title, never the model's
-account of it). A chat the mirror does not have gives no description, so the
-prompt shows the intent and the target. An action on a chat without a name
-keeps a headline without it, so what it does (a reaction's emoji, a pin or an
-unpin) still shows. A call that names several chats, or one without a title,
-lists them in its text under `Chat list`, one per line, by their title in the
-mirror and their id.
+account of it). A call on a chat the mirror does not have is refused before
+anyone is asked, in the words an excluded chat gets. An action on a chat
+without a name keeps a headline without it, so what it does (a reaction's
+emoji, a pin or an unpin) still shows. A call that names several chats, or one
+without a title, lists them in its text under `Chat list`, one per line, by
+their title in the mirror and their id.
 
 ## Toolsets
 
