@@ -63,6 +63,7 @@ const press = defineTool({
       pins: { buttons: stored },
     })
   },
+  needsDescription: true,
   targets: (args, ctx) => actionTargets(MESSAGE_PRESS_TOOL_ID, args, ctx),
   async execute(args, ctx): Promise<PressOutput> {
     const chat = requireChatId(args.chat, MESSAGE_PRESS_TOOL_ID)

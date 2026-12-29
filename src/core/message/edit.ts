@@ -50,6 +50,7 @@ export const telegramMessageEdit = defineTool({
       text: { label: "New text", body: text },
     }
   },
+  needsDescription: true,
   targets: (args, ctx) => actionTargets(MESSAGE_EDIT_TOOL_ID, args, ctx),
   async execute(args, ctx): Promise<EditOutput> {
     const chat = requireChatId(args.chat, MESSAGE_EDIT_TOOL_ID)
