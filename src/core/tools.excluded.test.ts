@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { ALL_TOOLS } from "../tools"
 import { gateRefusal } from "../entry/gate"
 import { existingChat, UNKNOWN_CHAT_MESSAGE } from "./chat/chat-rows"
@@ -6,8 +6,10 @@ import { telegramChatRead } from "./chat/read"
 import { listedChat, UNKNOWN_LISTED_CHAT_MESSAGE } from "./telegram/sync-request-calls"
 import { syncAdd, syncRemove, UNKNOWN_SYNC_CHAT_MESSAGE } from "./telegram/sync-list-requests"
 import { createTestMirror } from "./telegram/mirror.testing"
+import { createSyncFixture, type SyncFixture } from "./sync/sync.testing"
 import { ToolError } from "./errors"
 import { invoke, type ToolContext } from "./tool"
+import { DOWNLOAD_CONTEXT } from "./tool.testing"
 
 const EXCLUDED = "-1001234567890"
 const OTHER = "123456789"
@@ -116,4 +118,33 @@ describe("chat exclusion gates", () => {
     expect(await gateRefusal(telegramChatRead, { method: "list" }, ctx)).toBeUndefined()
     expect(await gateRefusal(telegramChatRead, { method: "search", query: "hello" }, ctx)).toBeUndefined()
   })
+})
+
+describe("chat exclusion gates against the approval description", () => {
+  let t: SyncFixture
+
+  beforeAll(() => {
+    t = createSyncFixture()
+  })
+
+  afterAll(async () => {
+    await t.stopServices()
+    t.close()
+  })
+
+  for (const spec of ALL_TOOLS) {
+    const multiple = "chats" in spec.input.shape
+    if (spec.class === "read" || (!("chat" in spec.input.shape) && !multiple)) continue
+    const args = { ...ARGUMENTS[spec.id], ...(multiple ? { chats: [EXCLUDED] } : { chat: EXCLUDED }) }
+
+    test(`${spec.id} describes an unknown chat in the words its gate refuses an excluded one`, async () => {
+      const refusal = await gateRefusal(spec, args, ctx)
+      expect(refusal).toBeDefined()
+      const context = { cwd: t.stateDir, stateDir: t.stateDir, ...DOWNLOAD_CONTEXT }
+      await expect(Promise.resolve(spec.describe!(spec.input.parse(args), context))).rejects.toMatchObject({
+        code: refusal!.code,
+        message: refusal!.message,
+      })
+    })
+  }
 })

@@ -1,4 +1,4 @@
-import { existingChat, requireChatId } from "../chat/chat-rows"
+import { requireChatId } from "../chat/chat-rows"
 import { chatFact } from "../chat/facts"
 import { refuseExcludedChats } from "../chat/excluded"
 import { ToolError } from "../errors"
@@ -12,7 +12,7 @@ import {
   SERVICE_REQUESTS,
   TOPIC_TITLE_MAX_UNITS,
 } from "../telegram/service-requests"
-import { UNKNOWN_LISTED_CHAT_MESSAGE } from "../telegram/sync-request-calls"
+import { listedChat, UNKNOWN_LISTED_CHAT_MESSAGE } from "../telegram/sync-request-calls"
 import { defineTool } from "../tool"
 import {
   TOPIC_CREATE_TOOL_ID,
@@ -77,7 +77,7 @@ export const telegramTopicCreate = defineTool({
     const title = checkedTitle(args.title)
     const chat = requireChatId(args.chat, TOPIC_CREATE_TOOL_ID)
     const paths = await pickPaths(ctx, args.account)
-    const row = readMirror(paths, (mirror) => existingChat(mirror, chat))
+    const row = readMirror(paths, (mirror) => listedChat(mirror, chat))
     return {
       ...(row.name !== null && {
         headline: { text: "About to create a topic in {chat}", values: { chat: row.name } },
