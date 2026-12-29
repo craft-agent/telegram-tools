@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import project
+from .environment import child_environment
 from .host_chats import BOT_TOKEN_VARIABLE
 
 #: Whether processes have groups the plugin can signal as a whole.
@@ -90,6 +91,8 @@ class Runtime:
                 process = self._start(found, args)
             except OSError as again:
                 raise CliError(f"{project.CLI_NAME} could not be started: {again}") from again
+        except (ImportError, ValueError) as error:  # Hermes' secret scope lost a function or holds an unusable value
+            raise CliError(f"{project.CLI_NAME} could not be started: {error}") from error
         try:
             stdout, stderr = process.communicate(input=stdin, timeout=timeout)
         except subprocess.TimeoutExpired as error:
@@ -133,11 +136,11 @@ class Runtime:
 
 
 def _child_env() -> dict[str, str]:
-    """The environment of the command line: this process's, without the bot token Hermes holds.
+    """The environment of the command line: the calling profile's, without the bot token Hermes holds.
 
     No tool or process it starts needs the token, and the person's approvals ride on the bot it belongs to.
     """
-    env = dict(os.environ)
+    env = child_environment()
     env.pop(BOT_TOKEN_VARIABLE, None)
     return env
 
