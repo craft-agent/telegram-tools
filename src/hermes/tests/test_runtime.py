@@ -15,6 +15,7 @@ from typing import Any
 from unittest import mock
 
 from support import FAKE_CLI, ROOT, FakeCliCase, runtime, tools
+from test_environment import hermes
 
 
 class RuntimeTest(unittest.TestCase):
@@ -86,6 +87,11 @@ class ChildEnvTest(FakeCliCase):
         with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "123456789:fake-secret", "KEPT_VARIABLE": "kept"}):
             result = self.runtime.run([], timeout=10)
         self.assertEqual(json.loads(result.stdout), {"TELEGRAM_BOT_TOKEN": None, "KEPT_VARIABLE": "kept"})
+
+    def test_the_token_of_the_calling_profile_is_left_out_too(self) -> None:
+        profile = {"TELEGRAM_BOT_TOKEN": "123456789:fake-secret", "KEPT_VARIABLE": "kept"}
+        with mock.patch.dict(os.environ, {}, clear=True), hermes(profile, several=True):
+            self.assertEqual(runtime._child_env(), {"KEPT_VARIABLE": "kept"})
 
     def test_this_process_keeps_its_own_token(self) -> None:
         with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "123456789:fake-secret"}):
