@@ -1,10 +1,11 @@
-import { existingChat, requireChatId, topicTitle } from "../../chat/chat-rows"
+import { requireChatId, topicTitle } from "../../chat/chat-rows"
 import { chatFact } from "../../chat/facts"
 import { pickPaths, readMirror } from "../../open"
 import { sizeFact } from "../../facts"
 import { checkedCaption } from "../../message/arguments"
 import { replyFacts, topicFacts } from "../../message/facts"
 import type { ChatKind } from "../../telegram/mirror-input"
+import { listedChat } from "../../telegram/sync-request-calls"
 import type { CallDescription, CallFact, CallHeadline, ToolContext } from "../../tool"
 import { FILE_SEND_TOOL_ID } from "../constants"
 import { hashResolved, type FileDigest } from "./hash-resolved"
@@ -55,7 +56,7 @@ export async function describeFileSend(
   const chat = requireChatId(args.chat, FILE_SEND_TOOL_ID)
   const paths = await pickPaths(ctx, args.account)
   const { row, title } = readMirror(paths, (mirror) => ({
-    row: existingChat(mirror, chat),
+    row: listedChat(mirror, chat),
     title: args.topic === undefined ? undefined : topicTitle(mirror, chat, args.topic),
   }))
   const files = await resolveFiles(args.files, ctx)

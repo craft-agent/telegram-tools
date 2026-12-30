@@ -31,6 +31,6 @@ export const PROJECT = {
     /** Whether channels are listed and their messages received; read by the sync service's commands. */
     channels: "boolean",
   } as Readonly<Record<string, OptionSpec>>,
-  /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. */
+  /** The environment variables the tools read besides the settings, which Codex forwards to the server after them. One that holds a credential is also in the Hermes plugin's `SECRET_VARIABLES`. */
   toolVariables: [] as readonly string[],
 } as const

@@ -1,6 +1,8 @@
-import { existingChat } from "../chat/chat-rows"
 import { chatFact } from "../chat/facts"
+import { ToolError } from "../errors"
 import { pickPaths, readMirror } from "../open"
+import { findChat } from "../telegram/mirror-rows"
+import { UNKNOWN_SYNC_CHAT_MESSAGE } from "../telegram/sync-list-requests"
 import type { CallDescription, CallFact, CallHeadline, ToolContext } from "../tool"
 import { requireChatIds } from "./change"
 
@@ -31,7 +33,13 @@ export async function describeChange(
 ): Promise<CallDescription> {
   const ids = requireChatIds(args.chats, tool)
   const paths = await pickPaths(ctx, args.account)
-  const rows = readMirror(paths, (mirror) => ids.map((id) => existingChat(mirror, id)))
+  const rows = readMirror(paths, (mirror) =>
+    ids.map((id) => {
+      const row = findChat(mirror, id)
+      if (!row) throw new ToolError("not_found", UNKNOWN_SYNC_CHAT_MESSAGE(id))
+      return row
+    }),
+  )
   const only = rows.length === 1 ? rows[0] : undefined
   const headline = changeHeadline(words.one, only?.name ?? null)
   return {

@@ -12,6 +12,7 @@ from typing import Any
 from unittest import mock
 
 from support import HOST_VARIABLES, StubContext, host_chats, settings
+from test_environment import hermes
 
 BOT_ID = "123456789"
 SECRET = "AAFake-secret_part"
@@ -263,6 +264,13 @@ class WithHostChatsTest(HostCase):
         self.assertEqual(
             host_chats.with_host_chats(["--read-only"]), ["--read-only", FLAG, f"7,8,{BOT_ID},{GROUP}"]
         )
+
+    def test_the_variable_is_the_calling_profiles_where_one_gateway_serves_several(self) -> None:
+        self.environ(TELEGRAM_TOOLS_EXCLUDE_CHATS="7")
+        self.host(BOT_ID)
+        for scope, listed in (({"TELEGRAM_TOOLS_EXCLUDE_CHATS": "8"}, f"8,{BOT_ID}"), ({}, f"7,{BOT_ID}")):
+            with self.subTest(scope=scope), hermes(scope, several=True):
+                self.assertEqual(host_chats.with_host_chats([]), [FLAG, listed])
 
     def test_without_the_flag_and_the_variable_only_the_host_chats_are_listed(self) -> None:
         self.environ()

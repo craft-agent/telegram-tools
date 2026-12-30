@@ -1,7 +1,7 @@
-import { existingChat, requireChatId, topicTitle } from "../chat/chat-rows"
+import { requireChatId, topicTitle } from "../chat/chat-rows"
 import { chatFact } from "../chat/facts"
 import { refuseExcludedChats } from "../chat/excluded"
-import { UNKNOWN_LISTED_CHAT_MESSAGE } from "../telegram/sync-request-calls"
+import { listedChat, UNKNOWN_LISTED_CHAT_MESSAGE } from "../telegram/sync-request-calls"
 import { pickPaths, readMirror } from "../open"
 import { ToolError, isToolError } from "../errors"
 import { callService } from "../telegram/service"
@@ -41,7 +41,7 @@ export const telegramMessageSend = defineTool({
     const chat = requireChatId(args.chat, MESSAGE_SEND_TOOL_ID)
     const paths = await pickPaths(ctx, args.account)
     const { row, title } = readMirror(paths, (mirror) => {
-      const found = existingChat(mirror, chat)
+      const found = listedChat(mirror, chat)
       return { row: found, title: args.topic === undefined ? undefined : topicTitle(mirror, chat, args.topic) }
     })
     return {
