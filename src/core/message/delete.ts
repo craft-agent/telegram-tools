@@ -38,6 +38,7 @@ export const telegramMessageDelete = defineTool({
     const target = readMirror(paths, (mirror) => findOwnMessage(mirror, chat, args.id, "delete"))
     return describeAction(DELETE_HEADLINES, target.chat, args.id, target.message)
   },
+  needsDescription: true,
   targets: (args, ctx) => actionTargets(MESSAGE_DELETE_TOOL_ID, args, ctx),
   async execute(args, ctx): Promise<DeleteOutput> {
     const chat = requireChatId(args.chat, MESSAGE_DELETE_TOOL_ID)

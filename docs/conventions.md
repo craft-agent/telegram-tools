@@ -1208,6 +1208,13 @@ emoji, a pin or an unpin) still shows. A call that names several chats, or one
 without a title, lists them in its text under `Chat list`, one per line, by
 their title in the mirror and their id.
 
+An edit, a delete for everyone and a press need their description (see "Write
+classes"). Their arguments are ids and a place among buttons, which do not say
+which text goes or what the button is. So `telegram_message_edit`,
+`telegram_message_delete` and `telegram_message_press` declare
+`needsDescription`: while the mirror cannot be read they are refused instead of
+being asked about.
+
 ## Toolsets
 
 - **One per domain**: `account`, `chats`, `sync` (which supergroups and

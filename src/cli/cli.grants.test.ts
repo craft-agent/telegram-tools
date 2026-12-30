@@ -237,7 +237,8 @@ describe("the press tool", () => {
   })
 
   test("run while unattended is refused as person_only, and nothing reaches the service", async () => {
-    const result = await press(["run"], ["--tools", PRESS, ...unattended()])
+    const { pin } = json(await press(["target"]))
+    const result = await press(["run"], ["--pin", pin, "--tools", PRESS, ...unattended()])
     expect(result.code).toBe(EXIT_FAILED)
     expect(error(result)).toMatchObject({ code: "forbidden", details: { reason: "person_only", tool: PRESS } })
     expect(served).toHaveLength(0)
